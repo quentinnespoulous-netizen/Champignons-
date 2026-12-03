@@ -217,12 +217,73 @@ body:has(.mapcard.full) .pwa-bars{top:calc(126px + env(safe-area-inset-top));bot
 .pv-how p{margin:0 0 6px}
 .pv-card:focus-visible,.pv-act:focus-visible,.pv-how summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
+/* ----- Thème clair (par défaut), inspiré de la version « Mes coins à champignons ». Sombre : html[data-theme=dark] ----- */
+:root:not([data-theme=dark]){color-scheme:light;--bg:#F2F4EE;--bar:#FFFFFF;--card:#FFFFFF;--card2:#E9EDE3;--line:#D3DACA;--ink:#17201A;--mute:#55604F;--acc:#E39B2B;--acc-ink:#17201A;--leaf:#6B4423;--ok:#2D6A3E;--warn:#8F4C00;--err:#A3261B;--rain:#3F7FBF;--sun:#E39B2B;--tmax:#C0392B;--tmin:#2E6FB7;--forest:#1F3A2B;--brown:#6B4423;--serif:Outfit,Inter,system-ui,sans-serif}
+:root:not([data-theme=dark]) h1,:root:not([data-theme=dark]) h2,:root:not([data-theme=dark]) h3,:root:not([data-theme=dark]) h4{font-family:Outfit,Inter,system-ui,sans-serif}
+:root:not([data-theme=dark]) h2,:root:not([data-theme=dark]) .sh h2{font-weight:700}
+:root:not([data-theme=dark]) .hdr{max-width:none;background:var(--forest);color:#F2F4EE;padding:calc(10px + env(safe-area-inset-top)) max(10px,calc((100% - 720px)/2 + 10px)) 10px;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+:root:not([data-theme=dark]) .hdr>div{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:center}
+:root:not([data-theme=dark]) .hdr>div::before{content:'';grid-row:1/3;width:30px;height:30px;background:var(--acc);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 7 0 0 1 18 0z'/%3E%3Cpath d='M9 12v6a3 3 0 0 0 6 0v-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 7 0 0 1 18 0z'/%3E%3Cpath d='M9 12v6a3 3 0 0 0 6 0v-6'/%3E%3C/svg%3E") center/contain no-repeat}
+:root:not([data-theme=dark]) .hdr h1{font:700 22px/1.15 Outfit,Inter,system-ui,sans-serif;text-align:left;letter-spacing:0;color:#F2F4EE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme=dark]) .hdr p{justify-content:flex-start;text-align:left;margin:1px 0 0;font-size:13px;color:#C3D2C2}
+:root:not([data-theme=dark]) .hdr .round{width:44px;height:44px;border-radius:12px;background:transparent;border:0;color:#F2F4EE}
+:root:not([data-theme=dark]) .hdr .round:active{background:rgba(255,255,255,.14)}
+:root:not([data-theme=dark]) main{padding-top:14px}
+:root:not([data-theme=dark]) .pagetitle{font:700 24px/1.15 Outfit,Inter,system-ui,sans-serif;margin:6px 0 14px}
+:root:not([data-theme=dark]) .sh-top h2{font:700 24px/1.15 Outfit,Inter,system-ui,sans-serif}
+:root:not([data-theme=dark]) .tile b{font:700 32px/1.1 Outfit,Inter,system-ui,sans-serif}
+:root:not([data-theme=dark]) .note{background:#FFF1D9;border-color:#F0CF95;color:var(--ink)}
+:root:not([data-theme=dark]) .near{background:var(--forest);border-color:var(--forest);color:#F2F4EE}
+:root:not([data-theme=dark]) .near .btn{background:var(--acc);border-color:var(--acc);color:#17201A}
+:root:not([data-theme=dark]) .near .small,:root:not([data-theme=dark]) .near .mute{color:#C3D2C2}
+:root:not([data-theme=dark]) .idcard{background:var(--forest);border-color:var(--forest);color:#F2F4EE}
+:root:not([data-theme=dark]) .idcard small{color:#C3D2C2}
+:root:not([data-theme=dark]) .btn{background:#FFFFFF;border-width:1.5px}
+:root:not([data-theme=dark]) .btn.pri{background:var(--brown);border-color:var(--brown);color:#FFFFFF}
+:root:not([data-theme=dark]) .btn.danger{border-color:var(--err)}
+:root:not([data-theme=dark]) input,:root:not([data-theme=dark]) select,:root:not([data-theme=dark]) textarea{border-width:1.5px}
+:root:not([data-theme=dark]) input::placeholder,:root:not([data-theme=dark]) textarea::placeholder{color:#7D8877}
+:root:not([data-theme=dark]) .chip{border-width:1.5px}
+:root:not([data-theme=dark]) .chip[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#F2F4EE}
+:root:not([data-theme=dark]) .find,:root:not([data-theme=dark]) .tile,:root:not([data-theme=dark]) .box,:root:not([data-theme=dark]) .wx,:root:not([data-theme=dark]) .season,:root:not([data-theme=dark]) details.g,:root:not([data-theme=dark]) .res,:root:not([data-theme=dark]) .pv-card,:root:not([data-theme=dark]) .pwa-zone{box-shadow:0 1px 2px rgba(23,32,26,.06)}
+:root:not([data-theme=dark]) .season .ic{color:var(--ok)}
+:root:not([data-theme=dark]) .sh a,:root:not([data-theme=dark]) .linkbtn,:root:not([data-theme=dark]) .pv-act,:root:not([data-theme=dark]) .pv-how summary{color:var(--brown)}
+:root:not([data-theme=dark]) .b-ok{background:#E2F1E5}
+:root:not([data-theme=dark]) .b-warn{background:#FBEBD5}
+:root:not([data-theme=dark]) .b-err{background:#F9DEDB}
+:root:not([data-theme=dark]) .slot .si,:root:not([data-theme=dark]) .padd .pi{border-color:#AEB9A4}
+:root:not([data-theme=dark]) .slot.on .si{border-color:var(--acc)}
+:root:not([data-theme=dark]) .galn{background:rgba(23,32,26,.75);border-color:transparent;color:#FFFFFF}
+:root:not([data-theme=dark]) .mc,:root:not([data-theme=dark]) .zoom{background:rgba(255,255,255,.97);border:1px solid rgba(23,32,26,.1);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+:root:not([data-theme=dark]) .zoom button{color:var(--ink)}
+:root:not([data-theme=dark]) .leaflet-container{background:#E6EBDD}
+:root:not([data-theme=dark]) .leaflet-control-attribution{background:rgba(255,255,255,.85)!important;color:#55604F!important}
+:root:not([data-theme=dark]) .leaflet-control-attribution a{color:#2D3A30!important}
+:root:not([data-theme=dark]) .leaflet-tooltip{background:#FFFFFF;color:#17201A;border-color:#D3DACA}
+:root:not([data-theme=dark]) .leaflet-tooltip-top:before{border-top-color:#D3DACA}
+:root:not([data-theme=dark]) nav.tabs{background:#FFFFFF;border-top-color:var(--line);box-shadow:0 -1px 4px rgba(23,32,26,.06)}
+:root:not([data-theme=dark]) nav.tabs a{color:#55604F}
+:root:not([data-theme=dark]) nav.tabs a[aria-current=page]{color:var(--brown)}
+:root:not([data-theme=dark]) nav.tabs .add span{background:var(--acc);color:#17201A}
+:root:not([data-theme=dark]) .sheet{background:rgba(8,12,9,.5)}
+:root:not([data-theme=dark]) .sheet>div{border-top:0}
+:root:not([data-theme=dark]) .pwa-bar{background:rgba(255,255,255,.98);box-shadow:0 6px 18px rgba(0,0,0,.16)}
+:root:not([data-theme=dark]) .mc.carbtn.has::after,:root:not([data-theme=dark]) .carfb .btn.has::after{box-shadow:0 0 0 2px #FFFFFF}
+:root:not([data-theme=dark]) .carhelp{background:rgba(255,255,255,.97)}
+:root:not([data-theme=dark]) .carhere{background:#E2F1E5;border-color:#BFD9C5}
+:root:not([data-theme=dark]) .cardist{font:700 44px/1.05 Outfit,Inter,system-ui,sans-serif}
+:root:not([data-theme=dark]) .pv-err{background:#FFF1D9;border-color:#F0CF95;color:var(--ink)}
+:root:not([data-theme=dark]) .near .btn,:root:not([data-theme=dark]) .near .btn.pri{background:var(--acc);border-color:var(--acc);color:#17201A}
+
 /*FEATURES_CSS*/
 @media(max-width:420px){.hdr h1{font-size:30px}.season{grid-template-columns:50px minmax(0,1fr) 92px}.season .ic{width:50px;height:50px}.season .im{width:92px;height:72px}.swatches{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){var t='light';try{if(localStorage.getItem('champi.theme')==='dark')t='dark'}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#121813':'#1F3A2B'})();</script>
 
 <!--HEAD_EXTRA-->
 </head>
@@ -338,6 +399,8 @@ body:has(.mapcard.full) .pwa-bars{top:calc(126px + env(safe-area-inset-top));bot
 <p class="small" style="margin:0 0 10px">Tes trouvailles sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps, et avant de changer de téléphone.</p>
 <div class="row" style="margin:0"><button class="btn" id="bak" type="button">Sauvegarder (fichier)</button><label class="btn">Restaurer<input id="restore" type="file" accept="application/json,.json" class="vh"></label><button class="btn" id="exp" type="button">Exporter en CSV</button></div>
 <p class="small" id="bakLast"></p><p class="small" id="bakMsg" role="status"></p></div>
+<div class="box" id="themeBox"><h3>Apparence</h3><p class="small" style="margin:0 0 4px">Clair : plus lisible en journée. Sombre : plus doux la nuit.</p><div class="chips" id="themeChips"><button type="button" class="chip" data-theme-set="light" aria-pressed="true">Clair</button><button type="button" class="chip" data-theme-set="dark" aria-pressed="false">Sombre</button></div></div>
+
 <!--REGLAGES_EXTRA-->
 </section>
 </main>
@@ -1388,6 +1451,25 @@ window.addEventListener('online',()=>{if(visible())schedule(300,true)});
 pv.addEventListener('click',e=>{const c=e.target.closest('[data-pv-id]');if(c){openDetail(c.dataset.pvId);return}
  if(e.target.closest('[data-pv-act]'))schedule(0,true)});
 }
+
+}
+
+/* ===== feature: theme ===== */
+{
+/* Thème clair (par défaut) / sombre */
+const THEME_KEY='champi.theme';
+const themeNow=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+const applyTheme=t=>{
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem(THEME_KEY,t)}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#121813':'#1F3A2B';
+  document.querySelectorAll('#themeChips .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===t)));
+};
+const tb=$('#themeBox'),tt=document.querySelector('section[data-view=reglages] .pagetitle');
+if(tb&&tt)tt.after(tb);
+applyTheme(themeNow());
+const tc=$('#themeChips');
+if(tc)tc.addEventListener('click',e=>{const b=e.target.closest('[data-theme-set]');if(b)applyTheme(b.dataset.themeSet)});
 
 }
 
