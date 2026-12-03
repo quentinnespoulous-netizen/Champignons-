@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3A2B">
+<title>Mes coins à champignons</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F2F4EE,#101511);--card:light-dark(#FFFFFF,#18201A);--ink:light-dark(#17201A,#E6EBE3);--mute:light-dark(#55604F,#A3AE9E);--line:light-dark(#D3DACA,#2B362D);--forest:#1F3A2B;--brown:light-dark(#6B4423,#D2A577);--on:light-dark(#FFFFFF,#17201A);--acc:#E39B2B;--grid:light-dark(#E6EBDD,#1D261F);--err:light-dark(#A3261B,#FF8A7A);--ok:light-dark(#2D6A3E,#8BD3A0);--warn:light-dark(#8F4C00,#F0B060)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Outfit,Figtree,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:22px;margin:22px 0 10px}
+a{color:var(--brown)}
+header{background:var(--forest);color:#F2F4EE;padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 14px}
+header .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+header h1{font-size:26px}header p{margin:2px 0 0;font-size:13px;color:#C3D2C2}
+main{max-width:720px;margin:0 auto;padding:16px}
+.small{font-size:13px;color:var(--mute);margin:6px 0 0}.mute{color:var(--mute)}
+.note{background:light-dark(#FFF1D9,#2C2312);border:1px solid light-dark(#F0CF95,#5A4520);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 12px}
+.near{background:var(--forest);color:#F2F4EE;border-radius:14px;padding:12px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.near .btn{background:var(--acc);border-color:var(--acc);color:#17201A}
+.mapwrap{position:relative}
+#map{height:min(62vh,500px);min-height:320px;border-radius:18px;border:1px solid var(--line);overflow:hidden;z-index:0}
+#pick{height:230px;border-radius:14px;border:1px solid var(--line);overflow:hidden;z-index:0;margin:8px 0 0}
+.locate{position:absolute;right:10px;bottom:30px;z-index:500}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 0;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.list{display:grid;gap:10px}
+.find{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.find b{font-size:17px}.find .small{display:block;margin:1px 0 0}
+.ph{width:72px;height:72px;border-radius:10px;object-fit:cover;background:var(--grid);display:grid;place-items:center;color:var(--mute)}
+.find:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.lbl{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+input,select,textarea{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+textarea{resize:vertical}
+.f{margin:0 0 16px}.g2,.g3{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+fieldset{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0 0 16px}legend{font-weight:600;padding:0 6px}
+.err{color:var(--err);font-size:14px;margin:4px 0 0}.err:empty{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--brown);border-color:var(--brown);color:var(--on)}.btn.danger{color:var(--err);border-color:var(--err)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}.row.end{justify-content:flex-end}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.photo{height:190px;border-radius:14px;background:var(--grid);display:grid;place-items:center;color:var(--mute);overflow:hidden;margin:0 0 10px}.photo img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#F2F4EE}
+.moonline{font-weight:500;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tile,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font:700 30px Outfit,sans-serif}
+.box{margin:0 0 10px}.box h3{font-size:18px;margin:0 0 8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.bar{display:grid;grid-template-columns:46px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:14px}.bar i{display:block;height:14px;border-radius:4px;background:var(--brown)}.bar span:last-child{text-align:right}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px}
+summary{padding:14px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary b{font-size:17px}details>div{padding:0 14px 14px}
+.lvl0{color:var(--ok)}.lvl1{color:var(--warn)}.lvl2{color:var(--err)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;justify-content:center;font-size:13px;color:var(--mute);text-decoration:none}
+nav.tabs a[aria-current=page]{color:var(--brown);font-weight:600}
+nav.tabs .add span{background:var(--acc);color:#17201A;border-radius:12px;padding:3px 14px;display:inline-flex}
+.sheet{position:fixed;inset:0;z-index:1200;background:rgba(8,12,9,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}.sh-top h2{margin:0}
+.icon-btn{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+img.big{width:100%;max-height:340px;object-fit:cover;border-radius:14px;margin:0 0 12px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+@media(max-width:420px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#E39B2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 7 0 0 1 18 0z"/><path d="M9 12v6a3 3 0 0 0 6 0v-6"/></svg>
+<div><h1>Mes coins à champignons</h1><p id="status">Chargement…</p></div>
+</div></header>
+
+<main>
+<p id="gpsMsg" class="note" hidden></p>
+
+<section data-view="carte">
+<div id="near" class="near" hidden><span id="nearTxt"></span><button type="button" class="btn" id="nearBtn">Voir la fiche</button></div>
+<div class="mapwrap"><div id="map" aria-label="Carte de tes coins"></div><button type="button" class="btn locate" id="locate">Me localiser</button></div>
+<div id="legend" class="legend"></div>
+<h2>Dernières trouvailles</h2>
+<div id="recent" class="list"></div>
+</section>
+
+<section data-view="liste" hidden>
+<div class="f"><label class="lbl" for="q">Rechercher une espèce ou une note</label><input id="q" type="search" placeholder="Cèpe, chênes…" autocomplete="off"></div>
+<div id="list" class="list"></div>
+</section>
+
+<section data-view="ajout" hidden>
+<h2 id="formTitle" style="margin-top:4px">Nouvelle trouvaille</h2>
+<form id="form" novalidate>
+<div class="photo" id="photoBox"><span>Pas encore de photo</span></div>
+<div class="row" style="margin:0 0 16px">
+<label class="btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Prendre ou choisir une photo<input id="photo" type="file" accept="image/*" class="vh"></label>
+<button type="button" class="btn" id="rmPhoto" hidden>Retirer la photo</button>
+</div>
+<div class="f"><label class="lbl" for="sp">Espèce</label><input id="sp" autocomplete="off" placeholder="Cèpe"><div class="chips" id="chips"></div><p class="err" id="e-sp"></p></div>
+<div class="g2 f"><div><label class="lbl" for="qty">Quantité</label><input id="qty" type="number" inputmode="numeric" min="1" value="1"></div><div><label class="lbl" for="dt">Date et heure</label><input id="dt" type="datetime-local"><p class="err" id="e-dt"></p></div></div>
+<div class="f"><label class="lbl" for="pos">Position</label><input id="pos" inputmode="decimal" placeholder="Recherche du GPS…" autocomplete="off"><p class="err" id="e-pos"></p>
+<div id="pick"></div>
+<p class="small">Touche la carte ou déplace l'épingle pour corriger l'endroit.</p>
+<div class="row"><button type="button" class="btn" id="useGps">Utiliser ma position</button></div></div>
+<fieldset><legend>Météo</legend>
+<div class="g3"><div><label class="lbl" for="temp">Temp. °C</label><input id="temp" inputmode="decimal"></div><div><label class="lbl" for="hum">Humidité %</label><input id="hum" inputmode="decimal"><p class="err" id="e-hum"></p></div><div><label class="lbl" for="rain">Pluie 7 j (mm)</label><input id="rain" inputmode="decimal"></div></div>
+<div class="row"><button type="button" class="btn" id="getWx">Récupérer la météo</button></div>
+<p class="small" id="wxMsg">Remplie toute seule quand la position est connue (réseau nécessaire).</p></fieldset>
+<p id="moonPrev" class="moonline"></p>
+<div class="f"><label class="lbl" for="notes">Notes</label><textarea id="notes" rows="3" placeholder="Sous les chênes, sol moussu, odeur de noisette…"></textarea></div>
+<p class="err" id="formErr"></p>
+<div class="row end"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn pri" id="saveBtn">Enregistrer</button></div>
+</form>
+</section>
+
+<section data-view="stats" hidden>
+<h2 style="margin-top:4px">Tes conditions idéales</h2>
+<div class="chips" id="spf"></div>
+<div id="statsBody"></div>
+<h2>Sauvegarde</h2>
+<p class="small" style="margin:0 0 10px">Tes trouvailles sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps, et avant de changer de téléphone.</p>
+<div class="row" style="margin:0"><button class="btn" id="bak" type="button">Sauvegarder (fichier)</button><label class="btn">Restaurer<input id="restore" type="file" accept="application/json,.json" class="vh"></label><button class="btn" id="exp" type="button">Exporter en CSV</button></div>
+<p class="small" id="bakMsg"></p>
+</section>
+
+<section data-view="guide" hidden>
+<h2 style="margin-top:4px">Guide des espèces</h2>
+<p class="note">Ne mange jamais un champignon sur la seule foi de ce guide : fais-le contrôler par un pharmacien ou une société mycologique. Nausées, vomissements ou diarrhées après un repas, même des heures plus tard : appelle le 15 ou un centre antipoison, et garde un reste du champignon.</p>
+<div id="guideList"></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+<a href="#carte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Carte</a>
+<a href="#liste"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Liste</a>
+<a href="#ajout" class="add" id="addTab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Ajouter</a>
+<a href="#stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</a>
+<a href="#guide"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Guide</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="dTitle" id="sheetBody"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v==null||v==='')return null;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:null};
+const day=864e5;
+const MOIS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+const SUGG=['Cèpe','Girolle','Trompette de la mort','Morille','Pied de mouton','Rosé des prés','Coulemelle','Chanterelle en tube'];
+const COLORS=['#E39B2B','#8A5A2B','#2F7A55','#B4452F','#3F6E9E','#7C5BA6','#9A8A1F','#C25E8A'];
+const XI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const MUSH='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 7 0 0 1 18 0z"/><path d="M9 12v6a3 3 0 0 0 6 0v-6"/></svg>';
+const GUIDE=[
+['Cèpe de Bordeaux','Boletus edulis',0,'Comestible excellent','Été à automne, sous chênes, hêtres, châtaigniers, épicéas.','Pores blancs puis jaune-olive (jamais rouges), fin réseau blanc en haut du pied, chair blanche qui ne bleuit pas.',['Bolet amer : pores roses, réseau brun. Non toxique mais très amer, il gâche le plat.','Bolet de Satan : toxique. Pores rouges, chair qui bleuit à la coupe.']],
+['Girolle','Cantharellus cibarius',0,'Comestible excellent','Été à automne, dans la mousse sous feuillus et conifères.','Plis ramifiés qui descendent sur le pied (pas de vraies lames), chair blanche, odeur d\'abricot.',['Clitocybe orangé : vraies lames fines et orange. Comestible médiocre.','Clitocybe de l\'olivier : toxique. Pousse en touffes sur du bois, vraies lames.']],
+['Morille','Morchella spp.',1,'Comestible uniquement bien cuite','Printemps.','Chapeau alvéolé comme une éponge, soudé au pied, entièrement creux une fois coupé en deux. Toxique crue.',['Gyromitre : toxique, potentiellement mortel. Chapeau plissé comme un cerveau, chair cotonneuse.']],
+['Trompette de la mort','Craterellus cornucopioides',0,'Comestible excellent','Fin d\'été à automne, hêtraies et chênaies humides.','Trompette gris-noir, sans lames, intérieur lisse, chair fine.',['Pas de sosie mortel connu en France métropolitaine. Vérifie bien l\'absence de lames.']],
+['Pied de mouton','Hydnum repandum',0,'Comestible bon','Automne, sous feuillus et conifères.','Aiguillons fins sous le chapeau à la place des lames, chapeau crème à orangé, chair cassante.',['Hydne roux : comestible aussi, plus petit et plus orangé.']],
+['Rosé des prés','Agaricus campestris',1,'Comestible, avec sosies dangereux','Fin d\'été à automne, prairies pâturées.','Lames roses puis brun chocolat, jamais blanches. Pas de sac (volve) à la base du pied.',['Amanite phalloïde : MORTELLE. Lames blanches, sac à la base du pied, anneau.','Agaric jaunissant : toxique. Jaunit vivement à la base du pied, odeur d\'encre.']],
+['Coulemelle','Macrolepiota procera',1,'Comestible (chapeau seulement)','Été à automne, lisières et clairières.','Grande taille (chapeau souvent plus de 15 cm), pied tigré, anneau qui coulisse le long du pied.',['Petites lépiotes : certaines sont mortelles. Chapeau de moins de 10 cm.','Lépiote déguenillée : peut donner des troubles digestifs, chair qui rougit à la coupe.']],
+['Amanite phalloïde','Amanita phalloides',2,'MORTELLE','Été à automne, sous les chênes et les hêtres.','Chapeau vert olive, lames blanches, anneau, grand sac (volve) à la base : déterre toujours le pied en entier.',['Responsable de la plupart des intoxications mortelles. Goût doux ; les symptômes arrivent 6 à 24 heures après le repas, quand le poison a déjà agi.']]
+];
+
+/* ---------- stockage (IndexedDB, sur le téléphone) ---------- */
+let idb=null;
+const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('champi',1);r.onupgradeneeded=()=>r.result.createObjectStore('finds',{keyPath:'id'});r.onsuccess=()=>{idb=r.result;ok()};r.onerror=()=>ko(r.error)});
+const getAll=()=>new Promise((ok,ko)=>{const r=idb.transaction('finds').objectStore('finds').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const tx=(fn)=>new Promise((ok,ko)=>{const t=idb.transaction('finds','readwrite');fn(t.objectStore('finds'));t.oncomplete=()=>ok();t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)});
+let finds=[];
+const urls=new Map();
+const photoUrl=f=>{if(!(f.photo instanceof Blob))return '';if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(f.photo));return urls.get(f.id)};
+const dropUrl=id=>{if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}};
+async function load(){finds=(await getAll()).map(norm).filter(Boolean).sort((a,b)=>b.ts-a.ts)}
+async function saveFind(f){await tx(s=>s.put(f));dropUrl(f.id);await load();render()}
+async function delFind(f){await tx(s=>s.delete(f.id));dropUrl(f.id);await load();render()}
+function norm(o){const lat=num(o.lat),lon=num(o.lon),ts=num(o.ts);if(!o||lat==null||lon==null||ts==null||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+ return{id:String(o.id),species:String(o.species||'Inconnu'),qty:Math.max(1,parseInt(o.qty,10)||1),lat,lon,ts,temp:num(o.temp),hum:num(o.hum),wind:num(o.wind),rainToday:num(o.rainToday),rain7:num(o.rain7),notes:String(o.notes||''),photo:o.photo instanceof Blob?o.photo:null}}
+
+/* ---------- outils ---------- */
+function moon(ms){const S=29.530588853;let a=((ms-947182440000)/day)%S;if(a<0)a+=S;const il=Math.round((1-Math.cos(2*Math.PI*a/S))/2*100);
+ const n=a<1.85?'Nouvelle lune':a<5.54?'Premier croissant':a<9.23?'Premier quartier':a<12.92?'Gibbeuse croissante':a<16.61?'Pleine lune':a<20.3?'Gibbeuse décroissante':a<23.99?'Dernier quartier':a<27.68?'Dernier croissant':'Nouvelle lune';return{name:n,illum:il}}
+const fmtD=ts=>new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtDT=ts=>fmtD(ts)+' à '+new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const fr=(n,d=0)=>n==null?'':Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});
+const wline=f=>[f.temp!=null&&fr(f.temp)+' °C',f.hum!=null&&fr(f.hum)+' % hum.',f.rain7!=null&&'pluie 7 j : '+fr(f.rain7,1)+' mm'].filter(Boolean).join(' · ');
+const gmaps=f=>'https://www.google.com/maps/search/?api=1&query='+f.lat.toFixed(5)+','+f.lon.toFixed(5);
+const localDT=ts=>{const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const species=()=>[...new Set(finds.map(f=>f.species))].sort((a,b)=>a.localeCompare(b,'fr'));
+const color=sp=>COLORS[Math.max(0,species().indexOf(sp))%COLORS.length];
+const setStatus=()=>{$('#status').textContent=(finds.length?finds.length+' trouvaille'+(finds.length>1?'s':''):'Aucune trouvaille pour l\'instant')+' · gardées sur ce téléphone'};
+const download=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+
+/* ---------- position GPS ---------- */
+let here=null,nearShown=null;
+const gpsMsg=t=>{const p=$('#gpsMsg');p.textContent=t||'';p.hidden=!t};
+function onPos(p){here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};gpsMsg('');drawMe();checkNear();
+ if(!$('[data-view=ajout]').hidden&&!posTouched)setPick(here.lat,here.lon,true)}
+function onPosErr(e){gpsMsg(e.code===1?'La localisation est refusée : autorise-la pour ce site dans les réglages du navigateur.':'Position GPS introuvable pour l\'instant. Sors à découvert ou active la localisation.')}
+if(!window.isSecureContext)gpsMsg('Le GPS ne marche que si la page est ouverte en https.');
+else if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+else gpsMsg('Ce navigateur ne donne pas accès au GPS.');
+function checkNear(){if(!here||!finds.length)return;let best=null,bd=Infinity;finds.forEach(f=>{const d=dist(here.lat,here.lon,f.lat,f.lon);if(d<bd){bd=d;best=f}});
+ if(best&&bd<=1000&&nearShown!==best.id){nearShown=best.id;$('#nearTxt').textContent='Tu es à '+Math.round(bd)+' m de ton coin : '+best.species+' ('+fmtD(best.ts)+').';$('#nearBtn').dataset.id=best.id;$('#near').hidden=false}
+ else if(bd>1200){$('#near').hidden=true;nearShown=null}}
+$('#nearBtn').addEventListener('click',e=>openDetail(e.target.dataset.id));
+
+/* ---------- carte ---------- */
+const OK=typeof L!=='undefined';
+const IGN=(layer,fmt)=>'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT='+fmt;
+const bases=()=>({'Plan OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+ 'Plan IGN':L.tileLayer(IGN('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),{maxZoom:19,maxNativeZoom:18,attribution:'© IGN'}),
+ 'Photo aérienne IGN':L.tileLayer(IGN('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),{maxZoom:19,attribution:'© IGN'})});
+let map=null,pins=null,me=null,meAcc=null,fitted=false;
+if(OK){map=L.map('map').setView([46.6,2.4],6);const b=bases();b['Plan OpenStreetMap'].addTo(map);L.control.layers(b).addTo(map);L.control.scale({imperial:false}).addTo(map);pins=L.layerGroup().addTo(map)}
+else{$('#map').innerHTML='<p style="padding:16px">La carte n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</p>'}
+function drawPins(){if(!OK)return;pins.clearLayers();finds.slice().reverse().forEach(f=>L.circleMarker([f.lat,f.lon],{radius:10,color:'#ffffff',weight:3,fillColor:color(f.species),fillOpacity:1}).bindTooltip(esc(f.species)+' · '+esc(fmtD(f.ts))).on('click',()=>openDetail(f.id)).addTo(pins));
+ if(!fitted&&finds.length){fitted=true;map.fitBounds(L.latLngBounds(finds.map(f=>[f.lat,f.lon])),{padding:[40,40],maxZoom:15})}
+ $('#legend').innerHTML=species().map(sp=>`<span><i style="background:${color(sp)}"></i>${esc(sp)} <span class="mute">${finds.filter(f=>f.species===sp).length}</span></span>`).join('')}
+function drawMe(){if(!OK||!here)return;const ll=[here.lat,here.lon];
+ if(!me){me=L.circleMarker(ll,{radius:8,color:'#ffffff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map);meAcc=L.circle(ll,{radius:here.acc,color:'#1A73E8',weight:1,fillOpacity:.08,interactive:false}).addTo(map);if(!finds.length)map.setView(ll,15)}
+ else{me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(here.acc)}}
+$('#locate').addEventListener('click',()=>{if(here&&OK)map.setView([here.lat,here.lon],16);else gpsMsg('Position pas encore trouvée. Patiente quelques secondes, à découvert si possible.')});
+
+/* ---------- listes et fiche ---------- */
+const thumb=f=>photoUrl(f)?`<img class="ph" src="${photoUrl(f)}" alt="">`:`<span class="ph">${MUSH}</span>`;
+const card=f=>`<button type="button" class="find" data-id="${esc(f.id)}">${thumb(f)}<span><b>${esc(f.species)}</b>${f.qty>1?` <span class="mute">× ${f.qty}</span>`:''}<span class="small">${esc(fmtDT(f.ts))} · ${esc(moon(f.ts).name)}</span><span class="small">${esc(wline(f)||'Météo non notée')}</span></span></button>`;
+function renderLists(){$('#recent').innerHTML=finds.length?finds.slice(0,3).map(card).join(''):'<p class="mute">Aucune trouvaille pour l\'instant. Touche « Ajouter » quand tu en trouves une.</p>';
+ const q=$('#q').value.trim().toLowerCase(),fs=finds.filter(f=>!q||f.species.toLowerCase().includes(q)||f.notes.toLowerCase().includes(q));
+ $('#list').innerHTML=fs.length?fs.map(card).join(''):'<p class="mute">Aucune trouvaille ne correspond.</p>'}
+document.addEventListener('click',e=>{const b=e.target.closest('.find');if(b)openDetail(b.dataset.id)});
+$('#q').addEventListener('input',renderLists);
+const sheet=$('#sheet'),sheetBody=$('#sheetBody');let cur=null;
+const acts='<button type="button" class="btn" data-act="edit">Modifier</button><button type="button" class="btn danger" data-act="del">Supprimer</button>';
+function openDetail(id){const f=finds.find(x=>x.id===id);if(!f)return;cur=f;const m=moon(f.ts),u=photoUrl(f);
+ sheetBody.innerHTML=`<div class="sh-top"><h2 id="dTitle">${esc(f.species)}</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div>
+ ${u?`<img class="big" src="${u}" alt="${esc('Photo : '+f.species)}">`:''}
+ <dl class="kv"><dt>Date</dt><dd>${esc(fmtDT(f.ts))}</dd><dt>Quantité</dt><dd>${f.qty}</dd><dt>Position</dt><dd>${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}${here?' <span class="mute">(à '+fr(dist(here.lat,here.lon,f.lat,f.lon)/1000,1)+' km)</span>':''}</dd><dt>Lune</dt><dd>${esc(m.name)} (${m.illum} %)</dd>
+ ${f.temp!=null?`<dt>Température</dt><dd>${fr(f.temp,1)} °C</dd>`:''}${f.hum!=null?`<dt>Humidité</dt><dd>${fr(f.hum)} %</dd>`:''}${f.wind!=null?`<dt>Vent</dt><dd>${fr(f.wind)} km/h</dd>`:''}${f.rainToday!=null?`<dt>Pluie du jour</dt><dd>${fr(f.rainToday,1)} mm</dd>`:''}${f.rain7!=null?`<dt>Pluie 7 jours</dt><dd>${fr(f.rain7,1)} mm</dd>`:''}</dl>
+ ${f.notes?`<p class="notes">${esc(f.notes)}</p>`:''}
+ <div class="row"><button type="button" class="btn" data-act="show">Voir sur la carte</button><a class="btn pri" href="${gmaps(f)}" target="_blank" rel="noopener">Y aller (Google Maps)</a></div>
+ <div class="row" id="acts">${acts}</div>`;
+ sheet.hidden=false;sheetBody.querySelector('[data-act=close]').focus()}
+const closeSheet=()=>{sheet.hidden=true;cur=null};
+sheet.addEventListener('click',async e=>{if(e.target===sheet)return closeSheet();const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const f=cur;
+ if(a==='close')closeSheet();
+ if(a==='show'){closeSheet();location.hash='carte';setTimeout(()=>{if(OK){map.invalidateSize();map.setView([f.lat,f.lon],17)}},60)}
+ if(a==='edit'){closeSheet();fillForm(f);location.hash='ajout'}
+ if(a==='del')$('#acts').innerHTML='<p style="margin:0;width:100%">Supprimer cette trouvaille pour de bon ?</p><button type="button" class="btn" data-act="keep">Garder</button><button type="button" class="btn danger" data-act="sure">Supprimer</button>';
+ if(a==='keep')$('#acts').innerHTML=acts;
+ if(a==='sure'){try{await delFind(f);closeSheet()}catch(x){$('#acts').innerHTML='<p class="err">La suppression a échoué. Réessaie.</p>'+acts}}});
+sheet.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ---------- formulaire ---------- */
+let editing=null,photoBlob=null,posTouched=false,pick=null,pickPin=null;
+function parsePos(s){const m=String(s).match(/(-?\d{1,3}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);if(!m)return null;const a=num(m[1]),b=num(m[2]);
+ return a==null||b==null||Math.abs(a)>90||Math.abs(b)>180?null:[a,b]}
+function ensurePick(){if(!OK||pick)return;pick=L.map('pick',{zoomControl:true}).setView([46.6,2.4],6);bases()['Plan OpenStreetMap'].addTo(pick);
+ pick.on('click',e=>{posTouched=true;setPick(e.latlng.lat,e.latlng.lng,false)})}
+function setPick(lat,lon,auto){$('#pos').value=lat.toFixed(5)+', '+lon.toFixed(5);$('#e-pos').textContent='';
+ if(OK&&pick){if(!pickPin){pickPin=L.marker([lat,lon],{draggable:true,icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#E39B2B;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(pick);
+  pickPin.on('dragend',()=>{posTouched=true;const p=pickPin.getLatLng();setPick(p.lat,p.lng,false)})}else pickPin.setLatLng([lat,lon]);
+  pick.setView([lat,lon],Math.max(pick.getZoom(),16))}
+ if(auto)autoWx()}
+$('#pos').addEventListener('change',()=>{const p=parsePos($('#pos').value);if(p){posTouched=true;setPick(p[0],p[1],false)}});
+$('#useGps').addEventListener('click',()=>{if(here){posTouched=false;setPick(here.lat,here.lon,true)}else $('#e-pos').textContent='Position GPS pas encore trouvée. Patiente quelques secondes.'});
+const showPhoto=()=>{const u=photoBlob?URL.createObjectURL(photoBlob):'';$('#photoBox').innerHTML=u?`<img src="${u}" alt="Ta photo">`:'<span>Pas encore de photo</span>';$('#rmPhoto').hidden=!photoBlob};
+const moonPrev=()=>{const ts=$('#dt').value?new Date($('#dt').value).getTime():Date.now();if(Number.isFinite(ts)){const m=moon(ts);$('#moonPrev').textContent='Lune ce jour-là : '+m.name+' ('+m.illum+' %)'}};
+let wxExtra={wind:null,rainToday:null};
+async function getWx(){const p=parsePos($('#pos').value);const msg=$('#wxMsg');if(!p){msg.textContent='Indique d\'abord la position.';return}
+ msg.textContent='Récupération de la météo…';
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[0].toFixed(4)}&longitude=${p[1].toFixed(4)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=precipitation_sum&past_days=7&forecast_days=1&timezone=auto`);
+  if(!r.ok)throw 0;const j=await r.json(),rain=(j.daily&&j.daily.precipitation_sum)||[];const past=rain.slice(0,-1).reduce((a,b)=>a+(Number(b)||0),0);
+  $('#temp').value=num(j.current?.temperature_2m)??'';$('#hum').value=num(j.current?.relative_humidity_2m)??'';$('#rain').value=Math.round(past*10)/10;
+  wxExtra={wind:num(j.current?.wind_speed_10m),rainToday:num(rain[rain.length-1])};msg.textContent='Météo du moment récupérée (Open-Meteo).'}
+ catch(e){msg.textContent='Météo indisponible (pas de réseau ?). Tu peux la remplir à la main.'}}
+function autoWx(){const ts=$('#dt').value?new Date($('#dt').value).getTime():Date.now();if(Math.abs(Date.now()-ts)<3*3600e3&&!$('#temp').value&&!$('#rain').value)getWx()}
+$('#getWx').addEventListener('click',getWx);
+const clearErr=()=>document.querySelectorAll('#form .err').forEach(p=>p.textContent='');
+const err=(k,t)=>{$('#e-'+k).textContent=t};
+function resetForm(){editing=null;photoBlob=null;posTouched=false;wxExtra={wind:null,rainToday:null};$('#form').reset();showPhoto();$('#dt').value=localDT(Date.now());$('#qty').value=1;clearErr();
+ $('#formTitle').textContent='Nouvelle trouvaille';$('#wxMsg').textContent='Remplie toute seule quand la position est connue (réseau nécessaire).';moonPrev()}
+function fillForm(f){resetForm();editing=f;photoBlob=f.photo;posTouched=true;showPhoto();$('#formTitle').textContent='Modifier : '+f.species;
+ $('#sp').value=f.species;$('#qty').value=f.qty;$('#dt').value=localDT(f.ts);$('#temp').value=f.temp??'';$('#hum').value=f.hum??'';$('#rain').value=f.rain7??'';$('#notes').value=f.notes;
+ wxExtra={wind:f.wind,rainToday:f.rainToday};moonPrev();setTimeout(()=>{ensurePick();if(pick)pick.invalidateSize();setPick(f.lat,f.lon,false)},60)}
+$('#chips').innerHTML=SUGG.map(s=>`<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$('#sp').value=b.dataset.s;err('sp','')}});
+$('#dt').addEventListener('input',moonPrev);
+$('#form').addEventListener('input',e=>{const p=$('#e-'+e.target.id);if(p)p.textContent=''});
+$('#cancel').addEventListener('click',()=>{resetForm();location.hash='carte'});
+$('#addTab').addEventListener('click',()=>{if(editing)resetForm()});
+$('#rmPhoto').addEventListener('click',()=>{photoBlob=null;showPhoto()});
+async function shrink(file,max,q){const u=URL.createObjectURL(file);try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+ const r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(),'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+$('#photo').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('#photoBox').innerHTML='<span>Préparation de la photo…</span>';
+ try{photoBlob=await shrink(file,1600,.85);showPhoto()}catch(x){photoBlob=null;$('#photoBox').innerHTML='<span>Cette photo n\'a pas pu être lue. Réessaie.</span>'}});
+$('#form').addEventListener('submit',async e=>{e.preventDefault();clearErr();
+ const sp=$('#sp').value.trim(),pos=parsePos($('#pos').value),ts=$('#dt').value?new Date($('#dt').value).getTime():Date.now(),hum=num($('#hum').value);let ok=true;
+ if(!sp){err('sp','Indique l\'espèce.');ok=false}
+ if(!pos){err('pos','Attends le GPS, touche la carte, ou colle des coordonnées comme 45.18321, 5.72410.');ok=false}
+ if(!Number.isFinite(ts)){err('dt','Cette date n\'est pas valide.');ok=false}
+ if(hum!=null&&(hum<0||hum>100)){err('hum','Entre 0 et 100.');ok=false}
+ if(!ok)return;
+ const f={id:editing?.id||('f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),species:sp,qty:Math.max(1,parseInt($('#qty').value,10)||1),lat:pos[0],lon:pos[1],ts,
+  temp:num($('#temp').value),hum,wind:wxExtra.wind,rainToday:wxExtra.rainToday,rain7:num($('#rain').value),notes:$('#notes').value.trim(),photo:photoBlob};
+ const b=$('#saveBtn');b.textContent='Enregistrement…';
+ try{await saveFind(f);resetForm();location.hash='liste'}catch(x){$('#formErr').textContent='L\'enregistrement a échoué. La mémoire du téléphone est peut-être pleine.'}
+ finally{b.textContent='Enregistrer'}});
+
+/* ---------- stats, sauvegarde ---------- */
+let statSp=null;
+function renderStats(){const sps=species();if(statSp&&!sps.includes(statSp))statSp=null;
+ $('#spf').innerHTML=[`<button type="button" class="chip" data-sp="" aria-pressed="${!statSp}">Toutes</button>`,...sps.map(s=>`<button type="button" class="chip" data-sp="${esc(s)}" aria-pressed="${statSp===s}">${esc(s)}</button>`)].join('');
+ const fs=statSp?finds.filter(f=>f.species===statSp):finds;
+ if(!fs.length){$('#statsBody').innerHTML='<p class="mute">Ajoute quelques trouvailles pour voir apparaître tes conditions idéales.</p>';return}
+ const rng=(a,u,d=0)=>a.length?`${fr(Math.min(...a),d)} à ${fr(Math.max(...a),d)} ${u} <span class="mute">(moyenne ${fr(a.reduce((x,y)=>x+y,0)/a.length,d)})</span>`:'<span class="mute">pas encore noté</span>';
+ const mc={};fs.forEach(f=>{const n=moon(f.ts).name;mc[n]=(mc[n]||0)+1});const tops=Object.entries(mc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const per=Array(12).fill(0);fs.forEach(f=>per[new Date(f.ts).getMonth()]++);const mx=Math.max(1,...per);
+ $('#statsBody').innerHTML=`<div class="tiles"><div class="tile"><b>${fs.length}</b>trouvaille${fs.length>1?'s':''}</div><div class="tile"><b>${fs.reduce((a,f)=>a+f.qty,0)}</b>champignons</div></div>
+ <div class="box"><h3>Conditions de tes trouvailles</h3><dl class="kv"><dt>Température</dt><dd>${rng(fs.map(f=>f.temp).filter(v=>v!=null),'°C')}</dd><dt>Humidité</dt><dd>${rng(fs.map(f=>f.hum).filter(v=>v!=null),'%')}</dd><dt>Pluie 7 j</dt><dd>${rng(fs.map(f=>f.rain7).filter(v=>v!=null),'mm',1)}</dd></dl></div>
+ <div class="box"><h3>Lunes les plus fréquentes</h3>${tops.map(([n,c])=>`<div>${esc(n)} <span class="mute">: ${c}</span></div>`).join('')}</div>
+ <div class="box"><h3>Trouvailles par mois</h3><div style="display:grid;gap:5px">${per.map((c,i)=>`<div class="bar"><span>${MOIS[i]}</span><span>${c?`<i style="width:${Math.round(c/mx*100)}%"></i>`:''}</span><span>${c||''}</span></div>`).join('')}</div></div>`}
+$('#spf').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){statSp=b.dataset.sp||null;renderStats()}});
+const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const dec=(n,d)=>n==null?'':n.toFixed(d).replace('.',',');
+const stamp=()=>localDT(Date.now()).slice(0,10);
+$('#exp').addEventListener('click',()=>{if(!finds.length){$('#bakMsg').textContent='Rien à exporter pour l\'instant.';return}
+ const csv='﻿'+['date;espece;quantite;latitude;longitude;temperature_c;humidite_pct;vent_kmh;pluie_jour_mm;pluie_7j_mm;lune;illumination_pct;notes',...finds.map(f=>{const m=moon(f.ts);
+  return [fmtDT(f.ts),cell(f.species),f.qty,dec(f.lat,5),dec(f.lon,5),dec(f.temp,1),dec(f.hum,0),dec(f.wind,0),dec(f.rainToday,1),dec(f.rain7,1),m.name,m.illum,cell(f.notes)].join(';')})].join('\n');
+ download('mes-champignons-'+stamp()+'.csv',new Blob([csv],{type:'text/csv'}));$('#bakMsg').textContent='Fichier CSV téléchargé.'});
+const toData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+$('#bak').addEventListener('click',async()=>{if(!finds.length){$('#bakMsg').textContent='Rien à sauvegarder pour l\'instant.';return}$('#bakMsg').textContent='Préparation de la sauvegarde…';
+ const out=[];for(const f of finds)out.push({...f,photo:f.photo?await toData(f.photo):null});
+ download('sauvegarde-champignons-'+stamp()+'.json',new Blob([JSON.stringify({app:'champignons',v:1,finds:out})],{type:'application/json'}));$('#bakMsg').textContent='Sauvegarde téléchargée, photos comprises. Garde ce fichier en lieu sûr.'});
+$('#restore').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const msg=$('#bakMsg');
+ try{const j=JSON.parse(await file.text());if(!j||!Array.isArray(j.finds))throw 0;let n=0;
+  for(const o of j.finds){let ph=null;if(typeof o.photo==='string'&&o.photo.startsWith('data:image/')){try{ph=await (await fetch(o.photo)).blob()}catch(x){}}
+   const f=norm({...o,photo:ph});if(f){await tx(s=>s.put(f));dropUrl(f.id);n++}}
+  await load();render();msg.textContent=n+' trouvaille'+(n>1?'s':'')+' restaurée'+(n>1?'s':'')+'.'}
+ catch(x){msg.textContent='Ce fichier n\'est pas une sauvegarde de l\'application.'}});
+
+/* ---------- guide ---------- */
+$('#guideList').innerHTML=GUIDE.map(([n,l,lv,v,sea,tr,look])=>`<details><summary><b>${n}</b> <span class="mute"><i>${l}</i></span><br><span class="lvl${lv}" style="font-weight:600">${v}</span></summary><div><p style="margin:0 0 8px"><b>Saison :</b> ${sea}</p><p style="margin:0 0 8px"><b>Pour le reconnaître :</b> ${tr}</p><b>Sosies à connaître</b><ul style="margin:4px 0 0;padding-left:20px">${look.map(x=>`<li>${x}</li>`).join('')}</ul></div></details>`).join('');
+
+/* ---------- vues ---------- */
+const VIEWS=['carte','liste','ajout','stats','guide'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'carte';
+ document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='carte'&&OK)setTimeout(()=>map.invalidateSize(),30);
+ if(v==='stats')renderStats();
+ if(v==='ajout'){moonPrev();setTimeout(()=>{ensurePick();if(pick){pick.invalidateSize();if(!editing&&!posTouched&&here)setPick(here.lat,here.lon,true)}},30)}
+ window.scrollTo(0,0)}
+function render(){setStatus();renderLists();drawPins();checkNear();if(!$('[data-view=stats]').hidden)renderStats()}
+window.addEventListener('hashchange',route);
+
+resetForm();route();
+openDB().then(load).then(render).catch(()=>{$('#status').textContent='Impossible d\'ouvrir la mémoire de l\'application dans ce navigateur.'});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body>
+</html>
