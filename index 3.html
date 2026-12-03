@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121813">
+<title>Ma Cueillette</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121813;--bar:#151C16;--card:#1B231C;--card2:#232D24;--line:#2D392E;--ink:#E9EEE5;--mute:#A0AD9B;--acc:#E2953A;--acc-ink:#1C1206;--leaf:#9DB98A;--ok:#8BC79A;--warn:#EBB46A;--err:#F28B7C;--rain:#5B9BD5;--sun:#E2953A;--tmax:#E7785F;--tmin:#83B6E8;--serif:'Cormorant Garamond',Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+body.noscroll{overflow:hidden}
+h1,h2,h3,h4{line-height:1.15;margin:0;text-wrap:balance;font-weight:600}
+h2{font-size:21px;margin:22px 0 12px}h3{font-size:17px}h4{font-size:16px;margin:14px 0 6px}
+a{color:var(--leaf)}
+.hdr{max-width:720px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 4px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px}
+.hdr h1{font:700 34px/1.05 var(--serif);text-align:center;letter-spacing:.2px}
+.hdr p{margin:4px 0 0;text-align:center;color:var(--mute);font-size:15px;display:flex;justify-content:center;align-items:center;gap:6px}
+.round{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;cursor:pointer;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:10px 16px 16px}
+.small{font-size:14px;color:var(--mute);margin:6px 0 0}.mute{color:var(--mute)}
+.note{background:#2A2414;border:1px solid #5A4823;color:#F1E3C4;border-radius:14px;padding:11px 14px;font-size:14px;margin:0 0 12px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 7px 0 12px;border-radius:999px;border:0;font:600 15px Inter,sans-serif;cursor:pointer;color:var(--pi,#fff);background:var(--pc)}
+.pill .n{min-width:28px;height:28px;padding:0 6px;border-radius:9px;background:rgba(0,0,0,.22);display:grid;place-items:center;font-size:14px}
+.pill[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pill.all{--pc:var(--card2);--pi:var(--ink);padding:0 16px;border:1px solid var(--line)}
+.near{background:#20341F;border:1px solid #3B5A35;border-radius:16px;padding:12px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mapcard{position:relative;height:min(56vh,470px);min-height:320px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+#map{position:absolute;inset:0}
+.mapcard.full{position:fixed;inset:0;height:auto;border-radius:0;border:0;z-index:1300}
+.mc{position:absolute;z-index:1000;width:46px;height:46px;border-radius:13px;background:rgba(21,28,22,.9);border:1px solid rgba(255,255,255,.08);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.mc.tl{left:12px;top:12px}.mc.tr{right:12px;top:12px}.mc.br{right:12px;bottom:28px}
+.mapcard.full .mc.tl{top:calc(12px + env(safe-area-inset-top))}.mapcard.full .mc.tr{top:calc(12px + env(safe-area-inset-top))}.mapcard.full .mc.br,.mapcard.full .zoom{bottom:calc(28px + env(safe-area-inset-bottom))}
+.zoom{position:absolute;z-index:1000;left:12px;bottom:28px;height:46px;border-radius:13px;background:rgba(21,28,22,.9);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center}
+.zoom button{width:46px;height:46px;background:none;border:0;color:var(--ink);font:500 24px Inter,sans-serif;cursor:pointer}.zoom span{min-width:22px;text-align:center;font-weight:600}
+.leaflet-container{background:#1B231C;font-family:Inter,sans-serif}
+.leaflet-control-attribution{background:rgba(18,24,19,.72)!important;color:#A0AD9B!important;font-size:11px}.leaflet-control-attribution a{color:#C9D3C4!important}
+.leaflet-tooltip{background:#1B231C;color:#E9EEE5;border:1px solid #2D392E;font:500 13px Inter,sans-serif}.leaflet-tooltip-top:before{border-top-color:#2D392E}
+.pin{width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 8px rgba(0,0,0,.5);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:var(--ci,#fff);font:700 14px Inter,sans-serif}
+.me{width:20px;height:20px;border-radius:50%;background:#4A90E2;border:3px solid #fff;box-shadow:0 0 0 6px rgba(74,144,226,.25)}
+.season{display:grid;grid-template-columns:58px minmax(0,1fr) 116px;gap:14px;align-items:center;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin:14px 0 0;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.season .ic{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--leaf)}
+.season b{display:block;font-size:18px;font-weight:600}.season small{display:block;color:var(--mute);font-size:14px;line-height:1.4;margin-top:2px}
+.season .im{width:116px;height:84px;border-radius:12px;background:var(--card2);overflow:hidden}.season .im img{width:100%;height:100%;object-fit:cover}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 12px}.sh h2{margin:0}.sh a{color:var(--leaf);text-decoration:none;font-weight:500;white-space:nowrap}
+.list{display:grid;gap:10px}
+.find{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.find b{font-size:17px;font-weight:600}.find .small{display:block;margin:1px 0 0;font-size:13.5px}.find .nm{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ph{width:74px;height:74px;border-radius:12px;object-fit:cover;background:var(--card2);display:grid;place-items:center;color:var(--mute);border:3px solid var(--card2)}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;flex:none}
+.find:focus-visible,.btn:focus-visible,.chip:focus-visible,.pill:focus-visible,.round:focus-visible,.mc:focus-visible,.season:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.btn:focus-within,.slot:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.lbl{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+input::placeholder,textarea::placeholder{color:#76826F}
+textarea{resize:vertical}
+.f{margin:0 0 16px}.g2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:0 0 16px}legend{font-weight:600;padding:0 6px}
+.err{color:var(--err);font-size:14px;margin:4px 0 0}.err:empty{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.btn.danger{color:var(--err);border-color:#6B3A33}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}.row.end{justify-content:flex-end}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.photo{height:190px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);overflow:hidden;margin:0 0 10px}.photo img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.moonline{font-weight:500;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.tile,.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tile b{display:block;font:700 34px var(--serif)}
+.box{margin:0 0 12px}.box h3{margin:0 0 8px}.box p{margin:0 0 8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.bar{display:grid;grid-template-columns:46px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:14px}.bar i{display:block;height:14px;border-radius:4px;background:var(--acc)}.bar span:last-child{text-align:right}
+.wx{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.wx svg{display:block;width:100%;height:auto;max-width:560px}
+.wx .t{fill:var(--mute);font:500 13px Inter,sans-serif}.wx .v{fill:var(--ink);font:600 12px Inter,sans-serif}.wx .ax{stroke:var(--line);stroke-width:1}
+.wxleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:6px 0 0}.wxleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.wxsum{font-size:14px;margin:8px 0 0}
+.idcard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:#20341F;border:1px solid #3B5A35;color:inherit;text-decoration:none;margin:0 0 14px}
+.idcard .ic{width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;flex:none}
+.idcard b{display:block;font-size:17px}.idcard small{color:var(--mute);font-size:14px}
+details.g{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 10px}
+details.g>summary{padding:10px 12px;cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center}details.g>summary::-webkit-details-marker{display:none}
+details.g>summary b{font-size:17px;font-weight:600}.gbody{padding:0 14px 14px}
+.gthumb{width:62px;height:62px;border-radius:12px;background:var(--card2);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--mute)}.gthumb img{width:100%;height:100%;object-fit:cover}
+.gfig{margin:0 0 12px}.gfig img{width:100%;max-height:340px;object-fit:cover;border-radius:12px;background:var(--card2);display:block}.gfig figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.badge{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px;margin:3px 4px 0 0}
+.b-ok{background:#1F3A27;color:var(--ok)}.b-warn{background:#3A2C12;color:var(--warn)}.b-err{background:#401C18;color:var(--err)}.b-mute{background:var(--card2);color:var(--mute)}
+.look{list-style:none;padding:0;margin:0;display:grid;gap:10px}.look li{border-top:1px solid var(--line);padding-top:8px}
+.linkbtn{background:none;border:0;color:var(--leaf);font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
+.cu{margin:10px 0 0}.danger{margin:10px 0 0;color:var(--err);font-weight:500}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 0}
+.slot{display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.slot .si{aspect-ratio:1;border-radius:16px;background:var(--card);border:1.5px dashed #4A5A4B;display:grid;place-items:center;color:var(--mute);overflow:hidden}
+.slot .si img{width:100%;height:100%;object-fit:cover}.slot.on .si{border-style:solid;border-color:var(--acc)}
+.slot b{font-size:15px;font-weight:600;line-height:1.2}.slot small{color:var(--mute);font-size:13px;line-height:1.3}
+.res{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px}
+.res .top{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.res .ri{width:72px;height:72px;border-radius:12px;background:var(--card2);overflow:hidden;display:grid;place-items:center;color:var(--mute)}.res .ri img{width:100%;height:100%;object-fit:cover}
+.prob{height:8px;border-radius:4px;background:var(--card2);margin:6px 0 2px;overflow:hidden}.prob i{display:block;height:100%;background:var(--acc)}
+.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin:8px 0 0}
+.sw{aspect-ratio:1;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer;min-height:36px}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.collist{display:grid;gap:8px}.collist button{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer;min-height:46px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--bar);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:68px;justify-content:center;font-size:13px;color:#9AA595;text-decoration:none}
+nav.tabs a[aria-current=page]{color:var(--acc);font-weight:600}
+nav.tabs .add span{background:var(--acc);color:var(--acc-ink);border-radius:14px;padding:4px 16px;display:inline-flex}
+.sheet{position:fixed;inset:0;z-index:1400;background:rgba(4,7,5,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);border-top:1px solid var(--line);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}.sh-top h2{margin:0;font:700 28px var(--serif)}
+.icon-btn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+img.big{width:100%;max-height:340px;object-fit:cover;border-radius:16px;margin:0 0 12px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+.pagetitle{font:700 30px var(--serif);margin:6px 0 12px}
+@media(max-width:420px){.hdr h1{font-size:30px}.season{grid-template-columns:50px minmax(0,1fr) 92px}.season .ic{width:50px;height:50px}.season .im{width:92px;height:72px}.swatches{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="hdr">
+<a class="round" href="#reglages" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+<div><h1>Ma Cueillette</h1><p><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DB98A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c8 0 14-6 14-14C11 5 5 10 5 17v2z"/><path d="M5 19l8-8"/></svg><span id="status">Chargement…</span></p></div>
+<button type="button" class="round" id="searchBtn" aria-label="Rechercher une trouvaille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+</header>
+
+<main>
+<p id="gpsMsg" class="note" hidden></p>
+
+<section data-view="carte">
+<div class="pills" id="pills"></div>
+<div id="near" class="near" hidden><span id="nearTxt"></span><button type="button" class="btn pri" id="nearBtn">Voir la fiche</button></div>
+<div class="mapcard" id="mapcard">
+<div id="map" aria-label="Carte de tes coins"></div>
+<button type="button" class="mc tl" id="layersBtn" aria-label="Changer le fond de carte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button>
+<button type="button" class="mc tr" id="fullBtn" aria-label="Ouvrir la carte en grand"><svg id="fullIc" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<div class="zoom"><button type="button" id="zOut" aria-label="Dézoomer">−</button><span id="zLvl">6</span><button type="button" id="zIn" aria-label="Zoomer">+</button></div>
+<button type="button" class="mc br" id="locate" aria-label="Me localiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L3 11l7 3 3 7z"/></svg></button>
+</div>
+<button type="button" class="season" id="seasonCard"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V8"/><path d="M12 8c0-3 2-5 5-6-0 3-2 5-5 6zM12 12c0-3-2-5-5-6 0 3 2 5 5 6zM12 15c0-3 2-5 5-6 0 3-2 5-5 6zM12 18c0-3-2-5-5-6 0 3 2 5 5 6z"/></svg></span><span><b id="seasonT">Saison en cours</b><small id="seasonS"></small></span><span class="im" id="seasonImg"></span></button>
+<div class="sh"><h2>Dernières trouvailles</h2><a href="#journal">Voir tout ›</a></div>
+<div id="recent" class="list"></div>
+</section>
+
+<section data-view="journal" hidden>
+<h2 class="pagetitle">Journal</h2>
+<div class="f"><label class="lbl" for="q">Rechercher une espèce ou une note</label><input id="q" type="search" placeholder="Cèpe, chênes…" autocomplete="off"></div>
+<div id="list" class="list"></div>
+</section>
+
+<section data-view="ajout" hidden>
+<h2 id="formTitle" class="pagetitle">Nouvelle trouvaille</h2>
+<form id="form" novalidate>
+<div class="photo" id="photoBox"><span>Pas encore de photo</span></div>
+<div class="row" style="margin:0 0 16px">
+<label class="btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Prendre ou choisir une photo<input id="photo" type="file" accept="image/*" class="vh"></label>
+<button type="button" class="btn" id="rmPhoto" hidden>Retirer la photo</button>
+<button type="button" class="btn" id="idFromForm" hidden>Identifier ce champignon</button>
+</div>
+<div class="f"><label class="lbl" for="sp">Espèce</label><input id="sp" list="spList" autocomplete="off" placeholder="Cèpe de Bordeaux"><datalist id="spList"></datalist><div class="chips" id="chips"></div><p class="err" id="e-sp"></p></div>
+<div class="f"><label class="lbl" for="qty">Quantité</label><div class="qrow"><input id="qty" inputmode="decimal" placeholder="0,5" autocomplete="off"><select id="unit" aria-label="Unité"><option value="kg">kg</option><option value="pcs">pièces</option></select></div><p class="err" id="e-qty"></p></div>
+<div class="f"><label class="lbl" for="dt">Date et heure</label><input id="dt" type="datetime-local"><p class="err" id="e-dt"></p></div>
+<div class="f"><label class="lbl" for="pos">Position</label><input id="pos" inputmode="decimal" placeholder="Recherche du GPS…" autocomplete="off"><p class="err" id="e-pos"></p>
+<div id="pick" style="height:230px;border-radius:16px;border:1px solid var(--line);overflow:hidden;margin:8px 0 0;position:relative;z-index:0"></div>
+<p class="small">Touche la carte ou déplace l'épingle pour corriger l'endroit.</p>
+<div class="row"><button type="button" class="btn" id="useGps">Utiliser ma position</button></div></div>
+<fieldset><legend>Météo et 14 jours précédents</legend>
+<div class="g2"><div><label class="lbl" for="temp">Temp. sur place °C</label><input id="temp" inputmode="decimal"></div><div><label class="lbl" for="hum">Humidité %</label><input id="hum" inputmode="decimal"><p class="err" id="e-hum"></p></div><div><label class="lbl" for="rain">Pluie 14 j (mm)</label><input id="rain" inputmode="decimal"></div><div><label class="lbl" for="sun">Soleil 14 j (h)</label><input id="sun" inputmode="decimal"></div></div>
+<div id="wxChart"></div>
+<div class="row"><button type="button" class="btn" id="getWx">Récupérer la météo</button></div>
+<p class="small" id="wxMsg"></p></fieldset>
+<p id="moonPrev" class="moonline"></p>
+<div class="f"><label class="lbl" for="notes">Notes</label><textarea id="notes" rows="3" placeholder="Sous les chênes, sol moussu, odeur de noisette…"></textarea></div>
+<p class="err" id="formErr"></p>
+<div class="row end"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn pri" id="saveBtn">Enregistrer</button></div>
+</form>
+</section>
+
+<section data-view="identifier" hidden>
+<h2 class="pagetitle">Identifier par photo</h2>
+<p class="note">Une identification par photo se trompe souvent avec les champignons, y compris entre espèces comestibles et mortelles. Ne mange jamais un champignon identifié de cette façon : fais-le toujours vérifier par un pharmacien ou une société mycologique.</p>
+<p style="margin:0 0 6px">Prends <b>1 à 3 photos</b> du même champignon. Une seule suffit pour essayer, trois donnent un résultat plus fiable.</p>
+<div class="slots" id="slots">
+<label class="slot" data-k="0"><span class="si"></span><b>1. Chapeau</b><small>Vu de dessus</small><input type="file" accept="image/*" class="vh" data-slot="0"></label>
+<label class="slot" data-k="1"><span class="si"></span><b>2. Dessous</b><small>Lames, tubes ou plis</small><input type="file" accept="image/*" class="vh" data-slot="1"></label>
+<label class="slot" data-k="2"><span class="si"></span><b>3. Pied entier</b><small>Déterré, avec la base</small><input type="file" accept="image/*" class="vh" data-slot="2"></label>
+</div>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:15px"><input type="checkbox" id="idLoc" style="width:22px;min-height:22px;margin-top:2px"> Envoyer la région approximative (à 10 km près) pour améliorer le résultat</label>
+<div class="row"><button type="button" class="btn pri" id="idGo">Identifier</button><button type="button" class="btn" id="idClear">Effacer les photos</button></div>
+<p class="err" id="idErr"></p>
+<div id="idKey" class="box" hidden><h3>Une clé est nécessaire</h3><p>L'identification utilise le service Mushroom.id (Kindwise). Il faut une clé personnelle, gratuite pour les 100 premiers crédits.</p><a class="btn pri" href="#reglages">Ajouter ma clé</a></div>
+<div id="idRes"></div>
+</section>
+
+<section data-view="stats" hidden>
+<h2 class="pagetitle">Tes conditions idéales</h2>
+<div class="chips" id="spf"></div>
+<div id="statsBody"></div>
+<p class="small">La sauvegarde et l'export sont dans les <a href="#reglages">réglages</a>.</p>
+</section>
+
+<section data-view="especes" hidden>
+<h2 class="pagetitle">Espèces</h2>
+<a class="idcard" href="#identifier"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Identifier un champignon</b><small>1 à 3 photos : chapeau, dessous, pied</small></span></a>
+<p class="note">Ne mange jamais un champignon sur la seule foi de ce guide ni d'une photo : fais-le contrôler par un pharmacien ou une société mycologique. Nausées, vomissements ou diarrhées après un repas, même des heures plus tard : appelle le 15 ou un centre antipoison, et garde un reste du champignon.</p>
+<div class="f"><label class="lbl" for="gq">Rechercher dans le guide</label><input id="gq" type="search" placeholder="Girolle, lames roses, pins…" autocomplete="off"></div>
+<div class="chips" id="gf"><button type="button" class="chip" data-f="all" aria-pressed="true">Tous</button><button type="button" class="chip" data-f="saison" aria-pressed="false">De saison</button><button type="button" class="chip" data-f="e" aria-pressed="false">Comestibles</button><button type="button" class="chip" data-f="t" aria-pressed="false">Toxiques et mortels</button></div>
+<p class="small" id="gcount"></p>
+<div id="guideList"></div>
+<p class="small">Photos : Wikipédia, sous licence libre. Elles se chargent quand tu as du réseau.</p>
+</section>
+
+<section data-view="reglages" hidden>
+<h2 class="pagetitle">Réglages</h2>
+<div class="box"><h3>Identification par photo</h3>
+<p>L'identification utilise le service <b>Mushroom.id</b> de Kindwise. Il te faut une clé personnelle :</p>
+<ol style="margin:0 0 10px;padding-left:20px"><li>Crée un compte sur <a href="https://admin.kindwise.com/register" target="_blank" rel="noopener">admin.kindwise.com</a> (100 crédits offerts à l'inscription).</li><li>Crée une clé API pour <b>Mushroom.id</b>.</li><li>Copie-la et colle-la ci-dessous.</li></ol>
+<label class="lbl" for="apikey">Ta clé API Mushroom.id</label><input id="apikey" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé ici">
+<div class="row"><button type="button" class="btn pri" id="keySave">Enregistrer la clé</button><button type="button" class="btn" id="keyDel">Effacer la clé</button></div>
+<p class="small" id="keyMsg"></p>
+<p class="small">La clé reste sur ce téléphone. Les photos que tu fais identifier sont envoyées à Kindwise.</p></div>
+<div class="box"><h3>Couleurs des espèces</h3><p class="small" style="margin:0 0 10px">Chaque espèce garde sa couleur sur la carte et dans tes listes. Touche une espèce pour la changer.</p><div class="collist" id="colList"></div></div>
+<div class="box"><h3>Sauvegarde</h3>
+<p class="small" style="margin:0 0 10px">Tes trouvailles sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps, et avant de changer de téléphone.</p>
+<div class="row" style="margin:0"><button class="btn" id="bak" type="button">Sauvegarder (fichier)</button><label class="btn">Restaurer<input id="restore" type="file" accept="application/json,.json" class="vh"></label><button class="btn" id="exp" type="button">Exporter en CSV</button></div>
+<p class="small" id="bakMsg"></p></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+<a href="#carte"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Carte</a>
+<a href="#journal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Journal</a>
+<a href="#ajout" class="add" id="addTab"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Ajouter</a>
+<a href="#especes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-2 10H5z"/><path d="M8 10l4-6 4 6M9 14v3M12 14v3M15 14v3"/></svg>Espèces</a>
+<a href="#stats"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="dTitle" id="sheetBody"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const E=(n,l,w,d,ch,de,pi,cr,ha,sa,cu,so)=>({k:'e',n,l,w,d,ch,de,pi,cr,ha,sa,cu,so});
+const T=(n,l,w,r,ch,de,pi,cr,ha,sa,da)=>({k:'t',n,l,w,r,ch,de,pi,cr,ha,sa,da,so:[]});
+const GUIDE=[
+E('Cèpe de Bordeaux','Boletus edulis','Boletus_edulis',0,'Brun clair à brun foncé, 8 à 25 cm, bombé puis étalé, marge souvent plus claire, un peu gras par temps humide.','Tubes et pores blancs, puis jaunes, puis vert olive. Ne bleuissent pas.','Gros, ventru, blanc à brun pâle, avec un fin réseau blanc en relief, surtout en haut.','Blanche, ferme, ne change pas de couleur à la coupe. Odeur agréable, goût de noisette.','Sous chênes, hêtres, châtaigniers, épicéas et pins.','Juin à novembre','Excellent cru en fines lamelles ou cuit. Retirer les tubes s’ils sont mous.',[['Bolet amer',0,'Pores roses, réseau brun foncé sur le pied, goût très amer. Un seul gâche tout le plat.'],['Bolet de Satan',1,'Chapeau blanchâtre, pores rouges, pied rouge avec réseau, chair qui bleuit.']]),
+E('Cèpe d’été','Boletus reticulatus','Boletus_reticulatus',0,'Brun clair à noisette, mat, velouté, souvent craquelé par temps sec.','Pores blancs puis jaune olive, ne bleuissent pas.','Brun clair, couvert d’un réseau bien visible sur toute sa hauteur.','Blanche, ferme, ne change pas de couleur, odeur agréable.','Feuillus : chênes, hêtres, châtaigniers, souvent en lisière.','Mai à septembre','Excellent. Souvent véreux : à cueillir jeune.',[['Bolet amer',0,'Pores roses et goût très amer.'],['Bolet de Satan',1,'Pores rouges, chair qui bleuit.']]),
+E('Cèpe bronzé','Boletus aereus','Boletus_aereus',0,'Brun très foncé, presque noir, velouté et sec.','Pores blancs puis jaune olive, ne bleuissent pas.','Brun, trapu, avec un fin réseau.','Blanche, très ferme, ne change pas de couleur.','Chênaies et châtaigneraies chaudes et sèches.','Juillet à octobre','Parmi les meilleurs cèpes.',[['Bolet amer',0,'Pores roses, réseau brun, très amer.'],['Bolet à pied rouge','c','Pores rouges, chair jaune qui bleuit tout de suite. Comestible seulement bien cuit.']]),
+E('Cèpe des pins','Boletus pinophilus','Boletus_pinophilus',0,'Brun rouge acajou, un peu bosselé.','Pores blancs puis jaune olive, ne bleuissent pas.','Ventru, brun rougeâtre pâle, avec réseau.','Blanche, ferme, rosée juste sous la peau du chapeau.','Pins, sapins et épicéas, souvent en montagne.','Juin à novembre','Excellent.',[['Bolet amer',0,'Pores roses, goût très amer.']]),
+E('Bolet bai','Imleria badia','Imleria_badia',0,'Brun chocolat à brun rouge, visqueux par temps humide.','Pores crème à jaune verdâtre, qui bleuissent quand on appuie.','Brunâtre, strié, sans réseau.','Blanc jaunâtre, bleuit légèrement à la coupe.','Surtout sous conifères, aussi sous hêtres et chênes.','Septembre à novembre','Très bon, bien cuit.',[['Bolet amer',0,'Pores roses, ne bleuit pas, très amer.'],['Bolet de Satan',1,'Pores rouges et pied rouge.']]),
+E('Bolet à pied rouge','Neoboletus erythropus','Neoboletus_luridiformis',2,'Brun foncé, velouté, mat.','Pores rouge orangé, qui bleuissent instantanément au toucher.','Jaune, couvert de fines ponctuations rouges, sans réseau.','Jaune, devient bleu foncé immédiatement à la coupe.','Feuillus et conifères, sols acides.','Mai à novembre','Toxique cru : toujours bien cuit, au moins 20 minutes.',[['Bolet de Satan',1,'Chapeau blanchâtre, pied avec un réseau rouge, odeur désagréable.'],['Bolet blafard',1,'Pied avec un réseau rouge et ligne rouge au-dessus des tubes à la coupe. À éviter, surtout avec de l’alcool.']]),
+E('Bolet rude','Leccinum scabrum','Leccinum_scabrum',0,'Brun gris à brun, sec.','Pores blanchâtres puis gris crème.','Long, blanc, couvert de petites écailles noires.','Blanche, molle avec l’âge, ne change pas ou rosit à peine.','Toujours sous les bouleaux.','Juin à octobre','Bien cuire. À cueillir jeune, il devient spongieux.',[['Bolet amer',0,'Réseau brun sur le pied (pas d’écailles noires), pores roses, très amer.']]),
+E('Bolet orangé','Leccinum aurantiacum','Leccinum_aurantiacum',1,'Orange roux vif, sec, la peau dépasse un peu de la marge.','Pores blanc grisâtre.','Blanc, couvert de mèches rousses qui noircissent.','Blanche, devient gris violacé puis noire à la coupe.','Sous trembles et peupliers.','Juillet à octobre','Toujours bien cuit : des intoxications digestives existent s’il est mal cuit.',[['Bolet amer',0,'Chapeau brun, pores roses, réseau sur le pied, très amer.']]),
+E('Bolet granulé','Suillus granulatus','Suillus_granulatus',1,'Orangé à brun roux, visqueux.','Pores jaunes avec de petites gouttes laiteuses chez les jeunes.','Jaune pâle, granuleux en haut, sans anneau.','Jaune pâle, ne bleuit pas.','Sous les pins.','Mai à novembre','Retirer la peau visqueuse du chapeau. Laxatif pour certaines personnes.',[['Nonnette voilée','c','Même groupe, mais avec un anneau sur le pied.'],['Bolet poivré',0,'Petit, pores rouille, goût poivré piquant.']]),
+E('Nonnette voilée','Suillus luteus','Suillus_luteus',1,'Brun chocolat, très visqueux et brillant.','Pores jaunes, petits.','Jaune pâle avec un anneau blanc violacé.','Jaune pâle, molle, ne bleuit pas.','Sous les pins, souvent en jeunes plantations.','Août à novembre','Retirer la peau visqueuse et l’anneau. Laxatif pour certaines personnes.',[['Bolet granulé','c','Même usage, sans anneau.']]),
+E('Bolet élégant','Suillus grevillei','Suillus_grevillei',0,'Jaune d’or à orange, visqueux et brillant.','Pores jaunes qui brunissent au toucher.','Jaune, avec un anneau blanchâtre visqueux.','Jaune, ne bleuit pas.','Uniquement sous les mélèzes.','Juillet à octobre','Retirer la peau visqueuse.',[['Nonnette voilée','c','Chapeau brun chocolat, sous les pins.']]),
+E('Bolet bleuissant','Gyroporus cyanescens','Gyroporus_cyanescens',1,'Crème paille, mat, finement feutré.','Pores blancs puis jaunâtres, qui bleuissent au toucher.','Crème, cassant, creux avec des cavités.','Blanche, devient bleu vif instantanément à la coupe.','Sols sableux et acides, bouleaux, châtaigniers.','Juillet à octobre','Bon. Le bleu disparaît à la cuisson.',[['Bolet de Satan',1,'Pores rouges, pied plein avec réseau rouge.']]),
+E('Girolle','Cantharellus cibarius','Cantharellus_cibarius',0,'Jaune d’œuf, en entonnoir irrégulier, marge enroulée puis ondulée.','Plis épais et fourchus qui descendent sur le pied. Pas de vraies lames.','Plein, plus étroit en bas, de la même couleur que le chapeau.','Blanche à jaune pâle, fibreuse, odeur d’abricot.','Dans la mousse sous feuillus et conifères.','Juin à novembre','Excellente, bien cuite. Nettoyer à sec.',[['Fausse girolle',0,'Vraies lames fines et serrées, orange vif, chair molle orangée.'],['Clitocybe de l’olivier',1,'En touffes sur le bois, vraies lames orange.'],['Cortinaire couleur de rocou',2,'Lames brun rouille, chapeau roux fibrilleux. Détruit les reins.']]),
+E('Chanterelle améthyste','Cantharellus amethysteus','Cantharellus_amethysteus',0,'Jaune, couvert de fines écailles violet lilas, surtout au centre.','Plis fourchus jaunes qui descendent sur le pied.','Jaune pâle, plein.','Blanche, odeur fruitée.','Surtout sous hêtres et chênes.','Juillet à octobre','Comme la girolle.',[['Fausse girolle',0,'Vraies lames orange, pas de reflets violets.'],['Clitocybe de l’olivier',1,'En touffes sur le bois, vraies lames.']]),
+E('Chanterelle en tube','Craterellus tubaeformis','Craterellus_tubaeformis',0,'Brun gris, mince, en entonnoir souvent percé au centre.','Plis gris jaunâtre, espacés, fourchus.','Jaune grisâtre, creux, souple.','Mince, élastique, sans odeur marquée.','Conifères humides, mousses, en grandes troupes.','Septembre à décembre','Très bonne, se sèche bien.',[['Chanterelle jaune','c','Dessous presque lisse, pied orange vif.'],['Cortinaire très joli',2,'Vraies lames brun rouille, pied plein avec bracelets jaunes. Détruit les reins.']]),
+E('Chanterelle jaune','Craterellus lutescens','Craterellus_lutescens',0,'Brun orangé, en entonnoir, marge ondulée.','Presque lisse ou à peine ridé, orange rosé.','Jaune orangé vif, creux.','Mince, odeur fruitée.','Conifères humides, bords des marais, mousses.','Septembre à décembre','Très bonne, se sèche bien.',[['Chanterelle en tube','c','Plis gris bien marqués, pied grisâtre.']]),
+E('Trompette de la mort','Craterellus cornucopioides','Craterellus_cornucopioides',0,'Gris noir, en trompette creuse jusqu’à la base.','Gris cendré, lisse ou à peine ridé, sans lames.','Se confond avec le chapeau, creux.','Mince, noire, odeur agréable.','Feuillus humides, hêtres et chênes, en troupes.','Août à novembre','Excellente, se sèche très bien.',[['Chanterelle sinueuse','c','Grise aussi, mais avec des plis bien visibles.']]),
+E('Pied de mouton','Hydnum repandum','Hydnum_repandum',0,'Crème à orangé pâle, charnu, bosselé.','Aiguillons fins et cassants à la place des lames.','Blanc crème, court, plein.','Blanche, cassante, se tache d’orange.','Feuillus et conifères.','Août à décembre','Très bon. Amer chez les vieux : cueillir jeune.',[['Pied de mouton roux','c','Plus petit, plus orangé.'],['Hydnes coriaces',0,'Bruns, durs et coriaces, immangeables.']]),
+E('Pied de mouton roux','Hydnum rufescens','Hydnum_rufescens',0,'Orange roux, plus petit et plus mince.','Aiguillons crème orangé, qui ne descendent pas sur le pied.','Crème orangé, élancé.','Blanche, cassante.','Feuillus et conifères, mousses.','Août à novembre','Bon, comme le pied de mouton.',[['Pied de mouton','c','Plus grand et plus pâle.']]),
+E('Rosé des prés','Agaricus campestris','Agaricus_campestris',1,'Blanc soyeux, 4 à 10 cm.','Lames libres, rose vif chez le jeune, puis brun chocolat. Jamais blanches.','Blanc, court, anneau fin et fragile, pas de sac à la base.','Blanche, rosit un peu, bonne odeur de champignon.','Prairies pâturées, jamais en forêt.','Juillet à novembre','Excellent cru ou cuit.',[['Amanite phalloïde',2,'Lames toujours blanches, sac (volve) à la base du pied : déterre-le toujours.'],['Amanite vireuse',2,'Toute blanche, lames blanches, volve.'],['Agaric jaunissant',1,'Jaunit vivement à la base du pied coupé, odeur d’encre.']]),
+E('Agaric des jachères','Agaricus arvensis','Agaricus_arvensis',1,'Blanc crème, grand, jaunit un peu au frottement.','Lames gris rosé puis brun chocolat.','Blanc, anneau ample et double, en forme de roue dentée dessous.','Blanche, forte odeur d’anis ou d’amande.','Prairies, pâtures, bords de bois.','Juin à novembre','Très bon.',[['Agaric jaunissant',1,'Jaune vif à la base du pied coupé, odeur d’encre ou d’hôpital.'],['Amanite vireuse',2,'Lames blanches, volve en sac à la base.']]),
+E('Agaric auguste','Agaricus augustus','Agaricus_augustus',1,'Grand (jusqu’à 25 cm), écailles brun fauve sur fond jaunâtre.','Lames blanchâtres puis brun foncé.','Blanc, écailleux sous l’anneau, anneau ample et pendant.','Blanche, odeur d’amande amère.','Bords de chemins, sous conifères et feuillus.','Juillet à octobre','Bon, cuit.',[['Agaric jaunissant',1,'Odeur d’encre, jaunit fort à la base.'],['Agaric pintade',1,'Écailles grises, odeur d’encre, jaunit.']]),
+E('Coulemelle','Macrolepiota procera','Macrolepiota_procera',1,'Très grand (15 à 30 cm), beige couvert d’écailles brunes, mamelon brun au centre.','Lames blanches, libres, serrées.','Haut, tigré de brun, anneau épais qui coulisse, base en bulbe.','Blanche, ne rougit pas, odeur de noisette.','Lisières, clairières, prés.','Juillet à novembre','Chapeau seulement, le pied est fibreux. Bien cuit.',[['Lépiote brun-incarnat',2,'Petite (moins de 10 cm) : ne cueille jamais de petites lépiotes.'],['Amanite panthère',1,'Pied lisse non tigré, anneau fixe, bourrelet à la base, verrues blanches.'],['Lépiote déguenillée',1,'Chair qui rougit à la coupe, pied lisse. Indigeste pour beaucoup.']]),
+E('Mousseron de la Saint-Georges','Calocybe gambosa','Calocybe_gambosa',1,'Blanc crème, charnu, marge enroulée.','Lames blanches très serrées.','Blanc, trapu, plein, sans anneau.','Blanche, épaisse, forte odeur de farine fraîche.','Prés, haies, lisières, souvent en cercles.','Avril à juin','Excellent, cuit.',[['Inocybe de Patouillard',2,'Même saison ! Chapeau conique fibrilleux qui rougit, lames grises puis brunes.'],['Entolome livide',1,'Lames jaunâtres puis roses. Plutôt en automne.']]),
+E('Faux mousseron','Marasmius oreades','Marasmius_oreades',1,'Crème chamois, petit (2 à 6 cm), avec un mamelon.','Lames espacées, épaisses, crème.','Fin, très tenace : on peut le tordre sans qu’il casse.','Mince, odeur d’amande.','Pelouses et prés, en ronds de sorcière.','Mai à novembre','Chapeaux seulement. Se sèche bien.',[['Clitocybe du bord des routes',2,'Pousse aux mêmes endroits : blanc givré, lames serrées qui descendent sur le pied, pied cassant.']]),
+E('Pied bleu','Lepista nuda','Clitocybe_nuda',1,'Lilas à brun violacé, lisse, humide.','Lames serrées, violettes puis beiges.','Violet, fibrilleux, renflé à la base.','Violacée, odeur fruitée.','Bois, haies, tas de feuilles et de compost.','Octobre à décembre','Toxique cru : toujours bien cuit.',[['Cortinaires',2,'Fine toile sous le chapeau jeune, lames qui deviennent brun rouille. Certains détruisent les reins.'],['Mycène pure',1,'Petite, odeur de radis.']]),
+E('Pied violet','Lepista saeva','Lepista_personata',1,'Beige crème à gris, charnu, lisse.','Lames crème rosé, serrées.','Trapu, violet bleuté vif.','Blanchâtre, odeur fruitée.','Prés, haies, souvent en cercles.','Octobre à décembre','Excellent, toujours bien cuit.',[['Cortinaires',2,'Fine toile sous le chapeau jeune, lames brun rouille.']]),
+E('Tête de moine','Infundibulicybe geotropa','Infundibulicybe_geotropa',1,'Crème chamois, en entonnoir avec un mamelon au centre, jusqu’à 20 cm.','Lames crème, serrées, qui descendent sur le pied.','Long et épais, plein, même couleur.','Blanche, odeur d’amande ou de foin.','Lisières et clairières, en grands cercles.','Septembre à décembre','Jeunes chapeaux seulement, bien cuits.',[['Clitocybe nébuleux',1,'Gris, odeur forte et désagréable.'],['Entolome livide',1,'Lames jaunâtres puis roses, qui ne descendent pas sur le pied.']]),
+E('Pleurote en huître','Pleurotus ostreatus','Pleurotus_ostreatus',0,'Gris bleuté à brun, en éventail ou en coquille, en grappes.','Lames blanches qui descendent jusqu’au pied.','Court, sur le côté, souvent absent.','Blanche, tendre, odeur agréable.','Sur bois mort ou vivant de feuillus (hêtre, peuplier).','Octobre à mars','Très bon, bien cuit.',[['Pleurote en oreille',2,'Tout blanc, mince, sur bois de conifères. Accidents graves signalés.']]),
+E('Pleurote du panicaut','Pleurotus eryngii','Pleurotus_eryngii',1,'Brun gris, bombé puis creusé.','Lames crème qui descendent sur le pied.','Court, souvent décentré.','Blanche, ferme, odeur agréable.','Pâtures sèches, sur les racines du panicaut (chardon roulant).','Avril-mai et septembre à novembre','Excellent.',[['Clitocybe du bord des routes',2,'Petit, blanc givré, lames serrées, ne pousse pas sur les racines de panicaut.']]),
+E('Hygrophore de mars','Hygrophorus marzuolus','Hygrophorus_marzuolus',1,'Gris clair à presque noir, charnu, souvent à moitié dans la mousse ou la neige.','Lames épaisses, espacées, cireuses, blanches puis grises.','Trapu, blanc grisâtre.','Blanche, odeur faible.','Montagne, sapins et hêtres, à la fonte des neiges.','Février à mai','Très bon.',[['Entolome livide',1,'Lames jaunâtres puis roses, odeur de farine, pousse en automne.']]),
+E('Charbonnier','Tricholoma portentosum','Tricholoma_portentosum',1,'Gris fuligineux à fibrilles noires rayonnantes, reflets jaunâtres ou violacés.','Lames blanches à reflets jaune citron.','Blanc à reflets jaunes, plein.','Blanche, odeur de farine.','Pins et sapins, sols sableux.','Octobre à décembre','Bon.',[['Tricholome tigré',1,'Grosses écailles grises en mèches, sans reflets jaunes. Gros troubles digestifs.'],['Tricholome équestre',2,'Tout jaune. Atteinte des muscles parfois mortelle.']]),
+E('Petit-gris','Tricholoma terreum','Tricholoma_terreum',1,'Gris souris, petit (3 à 7 cm), feutré, avec un mamelon.','Lames blanches à gris pâle.','Blanc, fragile, sans anneau.','Mince, grise, sans odeur de farine.','Sous les pins, souvent en troupes.','Septembre à décembre','Avec modération : des doutes existent sur sa toxicité en grande quantité.',[['Tricholome tigré',1,'Plus gros, écailles grises en mèches, odeur de farine.'],['Inocybes',2,'Chapeau fibrilleux souvent fendu, lames brunes. Certains sont dangereux.']]),
+E('Lactaire délicieux','Lactarius deliciosus','Lactarius_deliciosus',0,'Orange avec des cercles plus foncés, se tache de vert.','Lames orange, serrées.','Orange, creux, avec des petites fossettes.','Lait orange carotte qui verdit lentement.','Sous les pins.','Août à novembre','Bon, grillé. Colore l’urine en rouge, sans danger.',[['Lactaire sanguin','c','Lait rouge vin.'],['Lactaire à toison',1,'Chapeau rose zoné à marge laineuse, lait blanc très âcre.']]),
+E('Lactaire sanguin','Lactarius sanguifluus','Lactarius_sanguifluus',0,'Orange rosé à vineux, zoné, taché de vert.','Lames rose vineux.','Court, creux, taché de vineux.','Lait rouge vin dès la coupe.','Pins, surtout dans le Sud.','Septembre à décembre','Meilleur que le lactaire délicieux.',[['Lactaire à toison',1,'Marge laineuse, lait blanc et âcre.']]),
+E('Lactaire à lait abondant','Lactifluus volemus','Lactifluus_volemus',0,'Orange fauve à brun, velouté, sec.','Lames crème, se tachent de brun.','Plein, même couleur que le chapeau.','Lait blanc très abondant, doux, qui brunit les doigts. Odeur de hareng en vieillissant.','Feuillus et conifères.','Juillet à octobre','Bon, cuit.',[['Lactaires âcres',1,'Lait au goût brûlant ou amer.']]),
+E('Russule charbonnière','Russula cyanoxantha','Russula_cyanoxantha',0,'Couleurs mêlées : violet, vert, gris, bleuté.','Lames blanches, souples et grasses : elles plient sans casser sous le doigt.','Blanc, plein, sans anneau ni sac.','Blanche, goût doux.','Feuillus, hêtres et chênes.','Juin à novembre','Très bonne.',[['Amanite phalloïde',2,'Anneau sur le pied et sac (volve) à la base. Une russule n’a jamais ni l’un ni l’autre.'],['Russules âcres',1,'Goût brûlant : goûte un minuscule morceau et recrache.']]),
+E('Russule verdoyante','Russula virescens','Russula_virescens',1,'Vert gris, craquelé en petites plaques comme une mosaïque.','Lames blanches, cassantes.','Blanc, plein, sans anneau ni sac.','Blanche, goût doux de noisette.','Feuillus, chênes et hêtres.','Juin à octobre','Excellente.',[['Amanite phalloïde',2,'Chapeau vert lisse (pas craquelé), anneau et sac à la base. Confusion mortelle classique.']]),
+E('Russule comestible','Russula vesca','Russula_vesca',0,'Rose vineux à brunâtre, la peau ne couvre pas le bord (on voit la chair blanche).','Lames blanches, serrées.','Blanc, court, sans anneau ni sac.','Blanche, goût doux de noisette.','Feuillus et conifères.','Juin à octobre','Très bonne.',[['Russules âcres',1,'Goût brûlant : goûte un minuscule morceau et recrache.'],['Amanite phalloïde',2,'Anneau et sac (volve) à la base.']]),
+E('Oronge','Amanita caesarea','Amanita_caesarea',2,'Orange vif, lisse, sans verrues, sort d’un « œuf » blanc.','Lames jaune d’or.','Jaune, avec un anneau jaune et un grand sac blanc à la base.','Blanche, jaune sous la peau.','Chênaies et châtaigneraies chaudes, surtout dans le Sud.','Juillet à octobre','Excellente. Ne jamais cueillir à l’état d’œuf fermé.',[['Amanite tue-mouches',1,'Chapeau rouge à verrues blanches (la pluie peut les enlever), lames et pied blancs.'],['Amanite phalloïde',2,'À l’état d’œuf, coupé en deux : intérieur blanc ou verdâtre, sans jaune.']]),
+E('Amanite rougissante','Amanita rubescens','Amanita_rubescens',2,'Brun rosé, couvert de verrues grisâtres.','Lames blanches, se tachent de rouge.','Blanc rosé, anneau strié, base renflée sans vrai sac.','Blanche, rougit lentement (vin rosé), surtout à la base et aux morsures.','Feuillus et conifères.','Juin à novembre','Toxique crue : toujours bien cuite. Pour connaisseurs.',[['Amanite panthère',1,'Ne rougit jamais, verrues blanc pur, bourrelet net à la base, anneau non strié.']]),
+E('Coprin chevelu','Coprinus comatus','Coprinus_comatus',0,'Blanc, en forme d’obus, couvert de mèches.','Lames blanches, puis roses, puis noires et liquéfiées.','Blanc, creux, anneau mobile.','Blanche, tendre.','Bords de routes, pelouses, terrains remués.','Avril à novembre','Seulement s’il est tout blanc. À cuisiner le jour même.',[['Coprin noir d’encre',1,'Gris lisse, sans mèches. Toxique avec l’alcool, même 2 ou 3 jours après.']]),
+E('Langue de bœuf','Fistulina hepatica','Fistulina_hepatica',0,'Rouge sang à brun, en forme de langue, collé au tronc.','Petits tubes séparés, crème jaunâtre.','Court ou absent, sur le côté.','Rouge marbré comme de la viande, laisse couler un jus rouge, goût acidulé.','Sur les chênes et les châtaigniers.','Août à octobre','Cru en salade ou cuit.',[['Polypores',0,'Durs et coriaces, sans chair rouge.']]),
+E('Polypore soufré','Laetiporus sulphureus','Laetiporus_sulphureus',1,'Grandes consoles superposées, jaune soufre et orange.','Pores jaune soufre, très fins.','Aucun, collé au bois.','Jaune pâle, tendre chez le jeune, puis crayeuse.','Sur feuillus : chêne, saule, cerisier, robinier.','Mai à octobre','Jeune et tendre seulement, toujours bien cuit. Éviter ceux qui poussent sur if ou conifères.',[['Polypores',0,'Durs et coriaces, immangeables.']]),
+E('Sparassis crépu','Sparassis crispa','Sparassis_crispa',0,'Grosse boule de lobes ondulés crème, comme un chou-fleur ou une éponge.','Aucun.','Base épaisse enfoncée dans le sol.','Blanche, élastique, odeur agréable.','Au pied des pins, sur les racines.','Août à novembre','Très bon, bien le nettoyer.',[['Clavaires',1,'En forme de coraux dressés. Certaines sont très laxatives.']]),
+E('Vesse-de-loup perlée','Lycoperdon perlatum','Lycoperdon_perlatum',1,'Boule en forme de poire, blanche, couverte de petites pointes.','Aucun.','Base épaisse.','Blanche, ferme et uniforme quand elle est jeune.','Bois et lisières.','Juin à novembre','Seulement si l’intérieur est tout blanc. Coupe-la toujours en deux.',[['Amanite phalloïde',2,'À l’état d’œuf : coupé en deux, on voit la forme d’un champignon (chapeau, lames, pied).'],['Scléroderme commun',1,'Intérieur noir violacé marbré, peau épaisse.']]),
+E('Vesse-de-loup géante','Calvatia gigantea','Calvatia_gigantea',0,'Énorme boule blanche et lisse (10 à 50 cm).','Aucun.','Aucun.','Blanche et ferme comme du fromage chez la jeune.','Prairies, jardins, orties.','Juin à octobre','En tranches poêlées, uniquement toute blanche.',[['Scléroderme commun',1,'Plus petit, intérieur noir, peau épaisse.']]),
+E('Morille commune','Morchella esculenta','Morchella_esculenta',1,'Ocre jaune à brun, alvéolé comme une éponge.','Aucun.','Blanc crème, soudé au chapeau.','Coupée en deux, entièrement creuse du chapeau au pied.','Haies, vergers, frênes, ormes, terrains brûlés.','Mars à mai','Toxique crue : toujours bien cuite, en quantité modérée.',[['Gyromitre',2,'Chapeau plissé comme un cerveau, chair en cavités cotonneuses.'],['Morillon',1,'Chapeau accroché seulement au sommet du pied, comme un dé à coudre.']]),
+E('Morille conique','Morchella elata','Morchella_elata',1,'Conique, brun foncé à noirâtre, alvéoles alignées en côtes verticales.','Aucun.','Crème, soudé au chapeau.','Entièrement creuse.','Conifères de montagne, jardins, copeaux de bois.','Mars à juin','Toujours bien cuite, en quantité modérée.',[['Gyromitre',2,'Plissé comme un cerveau, sans alvéoles.']]),
+E('Oreille de Judas','Auricularia auricula-judae','Auricularia_auricula-judae',0,'En forme d’oreille, brun rougeâtre, gélatineuse et élastique.','Lisse ou veiné.','Aucun, collée au bois.','Gélatineuse, sans odeur.','Sur le sureau surtout, aussi d’autres feuillus.','Toute l’année, par temps humide','Bien cuite, en cuisine asiatique.',[['Pézizes',0,'Coupes cassantes posées sur le sol.']]),
+E('Pholiote du peuplier','Cyclocybe aegerita','Cyclocybe_aegerita',2,'Brun clair puis crème, souvent craquelé.','Lames crème puis brun tabac.','Blanchâtre, anneau membraneux.','Blanche, odeur de farine ou de vin.','En touffes sur peupliers et saules.','Avril à novembre','Bonne, cuite.',[['Galère marginée',2,'Petite, brun miel, en touffes sur bois mort, lames rouille. Mortelle.'],['Hypholome en touffe',1,'Jaune soufre, lames vertes, goût très amer.']]),
+E('Clitocybe anisé','Clitocybe odora','Clitocybe_odora',1,'Vert bleuté à vert-de-gris.','Lames crème verdâtre.','Même couleur, fin.','Très forte odeur d’anis.','Feuillus et conifères, dans les feuilles.','Août à novembre','En petite quantité, comme condiment.',[['Clitocybe du bord des routes',2,'Blanc, sans odeur d’anis. Tout petit clitocybe blanc est à fuir.'],['Strophaire vert-de-gris',1,'Visqueuse, anneau, lames brun violacé.']]),
+E('Laccaire améthyste','Laccaria amethystina','Laccaria_amethystina',1,'Violet vif, pâlit en séchant, petit.','Lames épaisses, espacées, violettes.','Violet, fibreux, fin.','Mince, sans odeur marquée.','Feuillus, surtout hêtres.','Juillet à novembre','Chapeaux seulement.',[['Mycène pure',1,'Odeur de radis, lames plus serrées.'],['Cortinaires',2,'Fine toile sous le chapeau jeune, lames brun rouille.']]),
+E('Meunier','Clitopilus prunulus','Clitopilus_prunulus',2,'Blanc grisâtre, doux comme une peau de chamois.','Lames rose pâle qui descendent sur le pied.','Court, blanc.','Blanche, très forte odeur de farine fraîche.','Feuillus et conifères, souvent près des cèpes.','Juin à novembre','Bon. Pour connaisseurs.',[['Clitocybe du bord des routes',2,'Lames blanches, sans odeur de farine.'],['Entolome livide',1,'Plus grand, lames jaunâtres puis roses.']]),
+E('Collybie à pied velouté','Flammulina velutipes','Flammulina_velutipes',2,'Orange miel, visqueux, brillant.','Lames crème jaunâtre.','Velouté, brun noir vers le bas, sans anneau.','Jaunâtre, mince.','En touffes sur bois mort de feuillus, en hiver.','Novembre à mars','Chapeaux seulement, cuits.',[['Galère marginée',2,'Anneau sur le pied, pied non velouté, lames rouille. Mortelle.'],['Hypholome en touffe',1,'Jaune soufre, lames vertes, très amer.']]),
+T('Amanite phalloïde','Amanita phalloides','Amanita_phalloides',2,'Vert olive à jaunâtre, parfois blanchâtre, lisse avec de fines fibrilles.','Lames blanches, libres, serrées.','Blanc chiné de vert, anneau blanc, grand sac (volve) blanc à la base, souvent enterré.','Blanche, odeur faible puis de rose fanée.','Feuillus, surtout chênes et hêtres.','Juillet à novembre','Mortelle. Les premiers symptômes arrivent 6 à 24 heures après, quand le foie est déjà atteint. Cause de la plupart des décès.'),
+T('Amanite vireuse','Amanita virosa','Amanita_virosa',2,'Toute blanche, conique, un peu visqueuse.','Lames blanches.','Blanc, pelucheux, anneau fragile, volve en sac.','Blanche, odeur désagréable.','Conifères et bouleaux, sols acides, montagne.','Juillet à octobre','Mortelle, même poison que l’amanite phalloïde.'),
+T('Amanite printanière','Amanita verna','Amanita_verna',2,'Blanche, lisse.','Lames blanches.','Blanc, anneau, volve en sac.','Blanche.','Feuillus, surtout dans le Sud.','Avril à juillet','Mortelle. Se confond au printemps avec les rosés et le mousseron.'),
+T('Amanite panthère','Amanita pantherina','Amanita_pantherina',1,'Brun, couvert de petites verrues blanc pur, marge striée.','Lames blanches.','Blanc, anneau lisse, base en bulbe avec un bourrelet net.','Blanche, ne rougit pas.','Feuillus et conifères.','Juillet à novembre','Toxique grave : agitation, confusion, coma possible, 30 minutes à 3 heures après.'),
+T('Amanite tue-mouches','Amanita muscaria','Amanita_muscaria',1,'Rouge vif à orange, couvert de verrues blanches que la pluie peut enlever.','Lames blanches.','Blanc, anneau, base renflée avec des bourrelets.','Blanche, jaune sous la peau.','Bouleaux, épicéas, pins.','Août à novembre','Toxique : troubles nerveux, délire, somnolence.'),
+T('Cortinaire couleur de rocou','Cortinarius orellanus','Cortinarius_orellanus',2,'Fauve orangé à roux, fibrilleux, sec.','Lames espacées, orange puis brun rouille.','Jaune fauve, fibreux, sans anneau.','Jaunâtre, odeur de radis.','Feuillus, chênes et châtaigniers.','Août à octobre','Mortel. Symptômes 2 à 20 jours après : les reins sont détruits.'),
+T('Cortinaire très joli','Cortinarius rubellus','Cortinarius_rubellus',2,'Roux orangé, avec un petit mamelon pointu.','Lames brun rouille.','Roux, avec des bracelets jaunes.','Jaunâtre, odeur de radis.','Conifères humides, mousses.','Août à octobre','Mortel. Atteinte des reins plusieurs jours après.'),
+T('Galère marginée','Galerina marginata','Galerina_marginata',2,'Brun miel, petit (2 à 5 cm), plus pâle en séchant.','Lames brun rouille.','Brun, anneau fragile, fibrilles argentées sous l’anneau.','Mince, odeur de farine.','En touffes sur bois mort, surtout de conifères.','Août à décembre','Mortelle, même poison que l’amanite phalloïde.'),
+T('Lépiote brun-incarnat','Lepiota brunneoincarnata','Lepiota_brunneoincarnata',2,'Petit (3 à 6 cm), écailles brun rosé sur fond clair.','Lames blanches, libres.','Chiné de brun rosé, anneau peu visible.','Blanche, odeur fruitée.','Parcs, jardins, bords de chemins.','Juillet à novembre','Mortelle. Toutes les petites lépiotes sont à éviter.'),
+T('Gyromitre','Gyromitra esculenta','Gyromitra_esculenta',2,'Brun rouge, plissé en circonvolutions comme un cerveau.','Aucun.','Blanchâtre, court, creusé de cavités.','Cassante, cavités cotonneuses.','Conifères, sols sableux.','Mars à mai','Mortelle, même cuite. Se confond avec les morilles.'),
+T('Entolome livide','Entoloma sinuatum','Entoloma_sinuatum',1,'Gris crème à beige, charnu, jusqu’à 20 cm.','Lames jaunâtres puis roses.','Blanc, plein, sans anneau.','Blanche, odeur de farine.','Feuillus, chênes et hêtres.','Août à octobre','Toxique : vomissements et diarrhées très violents, hospitalisation fréquente.'),
+T('Clitocybe du bord des routes','Clitocybe rivulosa','Clitocybe_rivulosa',2,'Blanc givré, petit, souvent un peu creusé.','Lames serrées, blanches, qui descendent sur le pied.','Blanc, court, cassant.','Mince, sans odeur particulière.','Pelouses, prés, bords de chemins, en cercles.','Juillet à novembre','Dangereux : sueurs, larmes, salive, cœur ralenti, 15 minutes à 2 heures après. Parfois mortel.'),
+T('Inocybe de Patouillard','Inocybe erubescens','Inocybe_erubescens',2,'Blanc puis rougissant, conique, fibrilleux, souvent fendu.','Lames grisâtres puis brun olive.','Blanc, rougit au toucher.','Blanche, rougit, odeur fruitée.','Parcs, feuillus, tilleuls et hêtres.','Mai à juillet','Dangereux, parfois mortel. Pousse en même temps que le mousseron de la Saint-Georges.'),
+T('Paxille enroulé','Paxillus involutus','Paxillus_involutus',2,'Brun ocre, marge très enroulée et feutrée.','Lames jaunâtres qui brunissent au toucher et se détachent facilement.','Court, brun.','Jaunâtre, brunit.','Bouleaux, feuillus et conifères.','Juillet à novembre','Peut être mortel : destruction des globules rouges, parfois après plusieurs repas sans problème.'),
+T('Clitocybe de l’olivier','Omphalotus olearius','Omphalotus_olearius',1,'Orange vif à roux, en entonnoir.','Vraies lames orange, serrées, qui descendent sur le pied.','Orange, souvent courbé.','Orangée, fibreuse.','En touffes sur souches et racines d’oliviers, chênes, châtaigniers.','Juillet à novembre','Toxique : vomissements et diarrhées violents.'),
+T('Bolet de Satan','Rubroboletus satanas','Rubroboletus_satanas',1,'Blanc grisâtre, gros, charnu.','Pores rouges.','Ventru, jaune et rouge, avec un réseau rouge.','Blanchâtre, bleuit à la coupe, odeur désagréable en vieillissant.','Feuillus sur sol calcaire, chênes et hêtres.','Juillet à septembre','Toxique : vomissements violents.'),
+T('Bolet amer','Tylopilus felleus','Tylopilus_felleus',0,'Brun clair à brun.','Pores blancs puis roses.','Avec un réseau brun foncé bien marqué.','Blanche, goût très amer.','Conifères et feuillus, sols acides.','Juin à octobre','Pas dangereux, mais un seul rend tout le plat immangeable.'),
+T('Fausse girolle','Hygrophoropsis aurantiaca','Hygrophoropsis_aurantiaca',0,'Orange, en entonnoir, velouté.','Vraies lames orange vif, fines, serrées, fourchues.','Orange, fin.','Orangée, molle.','Conifères, bois mort.','Août à décembre','Sans grand danger, mais indigeste et sans intérêt.'),
+T('Agaric jaunissant','Agaricus xanthodermus','Agaricus_xanthodermus',1,'Blanc, devient jaune vif au frottement.','Lames roses puis brun chocolat.','Blanc, anneau, la base coupée devient jaune chrome.','Blanche, odeur d’encre ou d’hôpital.','Parcs, jardins, bords de routes, prés.','Juillet à novembre','Toxique : troubles digestifs.'),
+T('Hypholome en touffe','Hypholoma fasciculare','Hypholoma_fasciculare',1,'Jaune soufre, centre orangé.','Lames jaune verdâtre puis gris violacé.','Jaune, en grosses touffes.','Jaune, goût très amer.','Souches et bois mort.','Toute l’année','Toxique : troubles digestifs.'),
+T('Tricholome équestre','Tricholoma equestre','Tricholoma_equestre',2,'Jaune verdâtre, brun au centre.','Lames jaune soufre.','Jaune.','Blanche à jaunâtre, odeur de farine.','Pins, sols sableux.','Octobre à décembre','Atteinte des muscles (rhabdomyolyse), parfois mortelle, après plusieurs repas. Sa vente est interdite en France.'),
+T('Tricholome tigré','Tricholoma pardinum','Tricholoma_pardinum',1,'Gris, couvert d’écailles foncées en mèches, gros.','Lames blanchâtres.','Blanc, plein.','Blanche, odeur de farine.','Hêtres et sapins, sols calcaires, montagne.','Août à octobre','Toxique : vomissements et diarrhées très violents.'),
+T('Lactaire à toison','Lactarius torminosus','Lactarius_torminosus',1,'Rose saumon zoné, marge laineuse enroulée.','Lames crème rosé.','Rose pâle, creux.','Lait blanc, très âcre.','Sous les bouleaux.','Août à octobre','Toxique : troubles digestifs.'),
+T('Coprin noir d’encre','Coprinopsis atramentaria','Coprinopsis_atramentaria',1,'Gris, lisse, en cloche.','Lames blanches puis noires, qui se liquéfient.','Blanc, creux.','Mince.','En touffes, souches enterrées, jardins.','Avril à novembre','Toxique avec l’alcool, même bu 2 ou 3 jours après : bouffées de chaleur, malaise.'),
+T('Scléroderme commun','Scleroderma citrinum','Scleroderma_citrinum',1,'Boule jaunâtre à brune, peau épaisse craquelée en écailles.','Aucun.','Aucun.','Noire violacée marbrée de blanc à l’intérieur.','Sols acides, bois.','Juillet à novembre','Toxique : troubles digestifs.'),
+T('Clitocybe nébuleux','Clitocybe nebularis','Clitocybe_nebularis',1,'Gris cendré, charnu, comme poudré.','Lames crème, serrées.','Épais, gris.','Blanche, forte odeur désagréable.','Feuillus et conifères, souvent en cercles.','Octobre à décembre','Toxique pour beaucoup : troubles digestifs.')
+];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v==null||v==='')return null;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:null};
+const day=864e5,pad=n=>String(n).padStart(2,'0');
+const MOIS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+const MN=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const SUGG=['Cèpe de Bordeaux','Girolle','Trompette de la mort','Morille commune','Pied de mouton','Rosé des prés','Coulemelle','Chanterelle en tube','Pied bleu'];
+const PAL=['#D98A2B','#5E7D3E','#6E9BD1','#B5523B','#8E6BB8','#8A5A2B','#3E8E85','#C2668F','#B8A11F','#3D5A99','#E07A55','#7C8C3A','#6C7A89','#A0522D','#A98BC9','#C8B07A'];
+const XI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const MUSH='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 7 0 0 1 18 0z"/><path d="M9 12v6a3 3 0 0 0 6 0v-6"/></svg>';
+const CAM='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- stockage (IndexedDB, sur le téléphone) ---------- */
+let idb=null,finds=[];
+const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('champi',1);r.onupgradeneeded=()=>r.result.createObjectStore('finds',{keyPath:'id'});r.onsuccess=()=>{idb=r.result;ok()};r.onerror=()=>ko(r.error)});
+const getAll=()=>new Promise((ok,ko)=>{const r=idb.transaction('finds').objectStore('finds').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const tx=fn=>new Promise((ok,ko)=>{const t=idb.transaction('finds','readwrite');fn(t.objectStore('finds'));t.oncomplete=()=>ok();t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)});
+const urls=new Map();
+const photoUrl=f=>{if(!(f.photo instanceof Blob))return '';if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(f.photo));return urls.get(f.id)};
+const dropUrl=id=>{if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}};
+async function load(){finds=(await getAll()).map(norm).filter(Boolean).sort((a,b)=>b.ts-a.ts)}
+async function saveFind(f){await tx(s=>s.put(f));dropUrl(f.id);await load();render()}
+async function delFind(f){await tx(s=>s.delete(f.id));dropUrl(f.id);await load();render()}
+const normHist=h=>Array.isArray(h)?h.slice(0,20).map(x=>({d:x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',r:num(x&&x.r),s:num(x&&x.s),x:num(x&&x.x),n:num(x&&x.n)})).filter(x=>x.d):[];
+function norm(o){if(!o)return null;const lat=num(o.lat),lon=num(o.lon),ts=num(o.ts);if(lat==null||lon==null||ts==null||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+ const unit=o.unit==='kg'?'kg':'pcs';let qty=num(o.qty);if(!(qty>0))qty=1;if(unit==='pcs')qty=Math.max(1,Math.round(qty));
+ return{id:String(o.id),species:String(o.species||'Inconnu'),qty,unit,lat,lon,ts,temp:num(o.temp),hum:num(o.hum),wind:num(o.wind),rainToday:num(o.rainToday),rain7:num(o.rain7),rain14:num(o.rain14),sun14:num(o.sun14),t14:num(o.t14),tmin14:num(o.tmin14),tmax14:num(o.tmax14),hist:normHist(o.hist),notes:String(o.notes||''),photo:o.photo instanceof Blob?o.photo:null}}
+
+/* ---------- outils ---------- */
+function moon(ms){const S=29.530588853;let a=((ms-947182440000)/day)%S;if(a<0)a+=S;const il=Math.round((1-Math.cos(2*Math.PI*a/S))/2*100);
+ const n=a<1.85?'Nouvelle lune':a<5.54?'Premier croissant':a<9.23?'Premier quartier':a<12.92?'Gibbeuse croissante':a<16.61?'Pleine lune':a<20.3?'Gibbeuse décroissante':a<23.99?'Dernier quartier':a<27.68?'Dernier croissant':'Nouvelle lune';return{name:n,illum:il}}
+const fmtD=ts=>new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtDT=ts=>fmtD(ts)+' à '+new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const fr=(n,d=0)=>n==null?'':Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});
+const ymd=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const qtyTxt=f=>f.unit==='kg'?fr(f.qty,2)+' kg':f.qty+(f.qty>1?' pièces':' pièce');
+const wline=f=>[f.temp!=null&&fr(f.temp)+' °C',f.rain14!=null?'pluie 14 j : '+fr(f.rain14)+' mm':f.rain7!=null&&'pluie 7 j : '+fr(f.rain7)+' mm',f.sun14!=null&&'soleil 14 j : '+fr(f.sun14)+' h'].filter(Boolean).join(' · ');
+const gmaps=f=>'https://www.google.com/maps/search/?api=1&query='+f.lat.toFixed(5)+','+f.lon.toFixed(5);
+const localDT=ts=>{const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const dtVal=()=>$('#dt').value?new Date($('#dt').value).getTime():Date.now();
+const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const species=()=>[...new Set(finds.map(f=>f.species))].sort((a,b)=>a.localeCompare(b,'fr'));
+const download=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+const setStatus=()=>{const n=finds.length,s=species().length;$('#status').textContent=n?n+' trouvaille'+(n>1?'s':'')+' · '+s+' espèce'+(s>1?'s':''):'Aucune trouvaille pour l\'instant'};
+const guideOf=name=>{const k=String(name).trim().toLowerCase();return GUIDE.find(g=>g.n.toLowerCase()===k)};
+const guideLatin=name=>{const k=String(name).trim().toLowerCase();return GUIDE.find(g=>g.l.toLowerCase()===k||g.w.replace(/_/g,' ').toLowerCase()===k)};
+function monthsOf(sa){const s=sa.toLowerCase(),set=new Set();if(s.includes('toute l')){for(let i=0;i<12;i++)set.add(i);return set}
+ const re=/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?:\s*(?:à|-)\s*(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?/g;let m;
+ while((m=re.exec(s))){const a=MN.indexOf(m[1]),b=m[2]?MN.indexOf(m[2]):a;for(let i=a,k=0;k<12;i=(i+1)%12,k++){set.add(i);if(i===b)break}}return set}
+GUIDE.forEach(g=>{g.months=monthsOf(g.sa)});
+const inSeason=g=>g.months.has(new Date().getMonth());
+
+/* ---------- couleurs fixes par espèce ---------- */
+let colors=lsGet('champi.colors',{});
+const ckey=s=>String(s).trim().toLowerCase();
+function color(sp){const k=ckey(sp);if(!colors[k]){const used=new Set(Object.values(colors));colors[k]=PAL.find(c=>!used.has(c))||PAL[Object.keys(colors).length%PAL.length];lsSet('champi.colors',colors)}return colors[k]}
+const inkOn=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>165?'#17201A':'#FFFFFF'};
+function openColor(sp){const cur=color(sp);
+ sheetBody.innerHTML=`<div class="sh-top"><h2 id="dTitle">${esc(sp)}</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div><p class="small" style="margin:0">Choisis la couleur de cette espèce sur la carte et dans tes listes.</p>
+ <div class="swatches">${PAL.map(c=>`<button type="button" class="sw" data-col="${c}" aria-pressed="${c===cur}" aria-label="Couleur ${c}" style="background:${c}"></button>`).join('')}</div>`;
+ sheet.hidden=false;sheet.dataset.sp=sp;sheetBody.querySelector('[data-act=close]').focus()}
+
+/* ---------- météo : graphique des 14 jours ---------- */
+const sum=a=>{const v=a.filter(x=>x!=null);return v.length?Math.round(v.reduce((p,c)=>p+c,0)*10)/10:null};
+function summ(h){const ts=h.map(x=>x.x!=null&&x.n!=null?(x.x+x.n)/2:null).filter(v=>v!=null),xs=h.map(x=>x.x).filter(v=>v!=null),ns=h.map(x=>x.n).filter(v=>v!=null);
+ return{rain14:sum(h.map(x=>x.r)),sun14:sum(h.map(x=>x.s)),rain7:sum(h.slice(-7).map(x=>x.r)),t14:ts.length?Math.round(ts.reduce((a,b)=>a+b,0)/ts.length*10)/10:null,tmin14:ns.length?Math.min(...ns):null,tmax14:xs.length?Math.max(...xs):null}}
+function wxSvg(h){const n=h.length,W=340,L=34,R=6,cw=(W-L-R)/n,X=i=>L+cw*i+cw/2;
+ const xs=h.flatMap(d=>[d.x,d.n]).filter(v=>v!=null);let lo=xs.length?Math.floor(Math.min(...xs)):0,hi=xs.length?Math.ceil(Math.max(...xs)):10;if(hi-lo<4){hi+=2;lo-=2}
+ const T0=26,TH=48,TY=v=>T0+TH-(v-lo)/(hi-lo)*TH;
+ const mr=Math.max(5,...h.map(d=>d.r||0)),R0=150,RH=38,ms=Math.max(4,...h.map(d=>d.s||0)),S0=210,SH=32;
+ const line=(k,c)=>{const pts=h.map((d,i)=>d[k]==null?null:X(i).toFixed(1)+','+TY(d[k]).toFixed(1));return `<polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" points="${pts.filter(Boolean).join(' ')}"/>`+h.map((d,i)=>d[k]==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${TY(d[k]).toFixed(1)}" r="2.6" fill="${c}"/>`).join('')};
+ let s=`<svg viewBox="0 0 ${W} 252" role="img" aria-label="Météo des 14 jours précédents : températures, pluie et soleil">`;
+ s+=`<text class="t" x="0" y="11">Température (°C)</text><text class="t" x="${L-6}" y="${T0+4}" text-anchor="end">${hi}</text><text class="t" x="${L-6}" y="${T0+TH+4}" text-anchor="end">${lo}</text><line class="ax" x1="${L}" x2="${W-R}" y1="${T0+TH}" y2="${T0+TH}"/>`;
+ s+=line('x','var(--tmax)')+line('n','var(--tmin)');
+ s+=`<text class="t" x="0" y="${R0-RH-20}">Pluie (mm par jour)</text><text class="t" x="${L-6}" y="${R0-RH+4}" text-anchor="end">${fr(mr)}</text><line class="ax" x1="${L}" x2="${W-R}" y1="${R0}" y2="${R0}"/>`;
+ s+=h.map((d,i)=>{const v=d.r||0,bh=v/mr*RH;return `<rect x="${(X(i)-cw*0.36).toFixed(1)}" y="${(R0-bh).toFixed(1)}" width="${(cw*0.72).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="var(--rain)"/>`+(v>=1?`<text class="v" x="${X(i).toFixed(1)}" y="${(R0-bh-3).toFixed(1)}" text-anchor="middle">${Math.round(v)}</text>`:'')}).join('');
+ s+=`<text class="t" x="0" y="${S0-SH-10}">Soleil (heures par jour)</text><text class="t" x="${L-6}" y="${S0-SH+4}" text-anchor="end">${fr(ms)}</text><line class="ax" x1="${L}" x2="${W-R}" y1="${S0}" y2="${S0}"/>`;
+ s+=h.map((d,i)=>{const v=d.s||0,bh=v/ms*SH;return `<rect x="${(X(i)-cw*0.36).toFixed(1)}" y="${(S0-bh).toFixed(1)}" width="${(cw*0.72).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="var(--sun)"/>`}).join('');
+ s+=h.map((d,i)=>i%2===n%2?'':`<text class="t" x="${X(i).toFixed(1)}" y="${S0+16}" text-anchor="middle">${d.d.slice(8,10)}</text>`).join('');
+ s+=`<text class="t" x="${L}" y="${S0+34}">${dm(h[0].d)}</text><text class="t" x="${W-R}" y="${S0+34}" text-anchor="end">${dm(h[n-1].d)}</text></svg>`;return s}
+function wxBlock(o){if(!o||!o.hist||!o.hist.length)return '';const r=o.rain14??sum(o.hist.map(x=>x.r)),su=o.sun14??sum(o.hist.map(x=>x.s));
+ return `<div class="wx">${wxSvg(o.hist)}<div class="wxleg"><span><i style="background:var(--tmax)"></i>Maxi</span><span><i style="background:var(--tmin)"></i>Mini</span><span><i style="background:var(--rain)"></i>Pluie</span><span><i style="background:var(--sun)"></i>Soleil</span></div>
+ <p class="wxsum">Sur 14 jours : <b>${fr(r)} mm</b> de pluie · <b>${fr(su)} h</b> de soleil${o.t14!=null?` · <b>${fr(o.t14,1)} °C</b> en moyenne (${fr(o.tmin14)} à ${fr(o.tmax14)} °C)`:''}</p></div>`}
+
+/* ---------- position GPS ---------- */
+let here=null,nearShown=null;
+const gpsMsg=t=>{const p=$('#gpsMsg');p.textContent=t||'';p.hidden=!t};
+function onPos(p){here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};gpsMsg('');drawMe();checkNear();
+ if(!$('[data-view=ajout]').hidden&&!posTouched&&!editing)setPick(here.lat,here.lon)}
+function onPosErr(e){gpsMsg(e.code===1?'La localisation est refusée : autorise-la pour ce site dans les réglages du navigateur.':'Position GPS introuvable pour l\'instant. Sors à découvert ou active la localisation.')}
+function checkNear(){if(!here||!finds.length)return;let best=null,bd=Infinity;finds.forEach(f=>{const d=dist(here.lat,here.lon,f.lat,f.lon);if(d<bd){bd=d;best=f}});
+ if(best&&bd<=1000&&nearShown!==best.id){nearShown=best.id;$('#nearTxt').textContent='Tu es à '+Math.round(bd)+' m de ton coin : '+best.species+' ('+fmtD(best.ts)+').';$('#nearBtn').dataset.id=best.id;$('#near').hidden=false}
+ else if(bd>1200){$('#near').hidden=true;nearShown=null}}
+$('#nearBtn').addEventListener('click',e=>openDetail(e.target.dataset.id));
+
+/* ---------- carte ---------- */
+const OK=typeof L!=='undefined';
+const IGN=(layer,fmt)=>'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+layer+'&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT='+fmt;
+const BASES={photo:['Photo aérienne IGN',()=>L.tileLayer(IGN('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),{maxZoom:19,attribution:'© IGN'})],
+ ign:['Plan IGN',()=>L.tileLayer(IGN('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),{maxZoom:19,maxNativeZoom:18,attribution:'© IGN'})],
+ osm:['Plan OpenStreetMap',()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})]};
+let baseKey=lsGet('champi.base','photo');if(!BASES[baseKey])baseKey='photo';
+let map=null,baseLayer=null,pins=null,me=null,meAcc=null,fitted=false,filterSp=null;
+function setBase(k){if(!OK)return;baseKey=k;lsSet('champi.base',k);if(baseLayer)map.removeLayer(baseLayer);baseLayer=BASES[k][1]().addTo(map)}
+if(OK){map=L.map('map',{zoomControl:false}).setView([46.6,2.4],6);map.attributionControl.setPrefix(false);setBase(baseKey);pins=L.layerGroup().addTo(map);
+ map.on('zoomend',()=>{$('#zLvl').textContent=map.getZoom()});$('#zLvl').textContent=map.getZoom()}
+else $('#map').innerHTML='<p style="padding:16px">La carte n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</p>';
+$('#zIn').addEventListener('click',()=>OK&&map.zoomIn());$('#zOut').addEventListener('click',()=>OK&&map.zoomOut());
+$('#layersBtn').addEventListener('click',()=>{delete sheet.dataset.sp;sheetBody.innerHTML=`<div class="sh-top"><h2 id="dTitle">Fond de carte</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div><div class="collist">${Object.entries(BASES).map(([k,[n]])=>`<button type="button" data-base="${k}">${k===baseKey?'● ':''}${n}</button>`).join('')}</div>`;sheet.hidden=false});
+function groups(){const gs=[];finds.filter(f=>!filterSp||f.species===filterSp).forEach(f=>{const g=gs.find(x=>x.sp===f.species&&dist(x.lat,x.lon,f.lat,f.lon)<40);if(g)g.items.push(f);else gs.push({sp:f.species,lat:f.lat,lon:f.lon,items:[f]})});return gs}
+function drawPins(){if(!OK)return;pins.clearLayers();
+ groups().forEach(g=>{const c=color(g.sp);L.marker([g.lat,g.lon],{icon:L.divIcon({className:'',html:`<div class="pin" style="--c:${c};--ci:${inkOn(c)}"><span>${g.items.length}</span></div>`,iconSize:[36,36],iconAnchor:[18,43],tooltipAnchor:[0,-40]}),keyboard:true,title:g.sp})
+  .bindTooltip(esc(g.sp),{direction:'top'}).on('click',()=>g.items.length===1?openDetail(g.items[0].id):openGroup(g)).addTo(pins)});
+ if(!fitted&&finds.length){fitted=true;map.fitBounds(L.latLngBounds(finds.map(f=>[f.lat,f.lon])),{padding:[50,50],maxZoom:15})}}
+function renderPills(){const sps=species();if(filterSp&&!sps.includes(filterSp))filterSp=null;
+ $('#pills').innerHTML=sps.length?(filterSp?`<button type="button" class="pill all" data-sp="">Tout</button>`:'')+sps.map(sp=>{const c=color(sp);return `<button type="button" class="pill" data-sp="${esc(sp)}" aria-pressed="${filterSp===sp}" style="--pc:${c};--pi:${inkOn(c)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 7 0 0 1 18 0z"/><path d="M9 12v6a3 3 0 0 0 6 0v-6"/></svg>${esc(sp)}<span class="n">${finds.filter(f=>f.species===sp).length}</span></button>`}).join(''):''}
+$('#pills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;const sp=b.dataset.sp||null;filterSp=filterSp===sp?null:sp;renderPills();drawPins();
+ if(OK&&filterSp){const fs=finds.filter(f=>f.species===filterSp);if(fs.length)map.fitBounds(L.latLngBounds(fs.map(f=>[f.lat,f.lon])),{padding:[50,50],maxZoom:16})}});
+function drawMe(){if(!OK||!here)return;const ll=[here.lat,here.lon];
+ if(!me){me=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,keyboard:false}).addTo(map);meAcc=L.circle(ll,{radius:here.acc,color:'#4A90E2',weight:1,fillOpacity:.08,interactive:false}).addTo(map);if(!finds.length)map.setView(ll,15)}
+ else{me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(here.acc)}}
+$('#locate').addEventListener('click',()=>{if(here&&OK)map.setView([here.lat,here.lon],16);else gpsMsg('Position pas encore trouvée. Patiente quelques secondes, à découvert si possible.')});
+const mapcard=$('#mapcard');
+function setFull(on){mapcard.classList.toggle('full',on);document.body.classList.toggle('noscroll',on);$('#fullBtn').setAttribute('aria-label',on?'Réduire la carte':'Ouvrir la carte en grand');
+ $('#fullIc').innerHTML=on?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';if(OK)setTimeout(()=>map.invalidateSize(),60)}
+$('#fullBtn').addEventListener('click',()=>{if(mapcard.classList.contains('full'))history.back();else{history.pushState({full:1},'');setFull(true)}});
+window.addEventListener('popstate',()=>{if(mapcard.classList.contains('full'))setFull(false)});
+
+/* ---------- saison ---------- */
+function renderSeason(){const m=new Date().getMonth(),name=m<2||m===11?'Hiver':m<5?'Printemps':m<8?'Été':'Automne';const es=GUIDE.filter(g=>g.k==='e'&&inSeason(g));
+ $('#seasonT').textContent='Saison en cours : '+name;
+ $('#seasonS').textContent=es.length?'De saison : '+es.slice(0,3).map(g=>g.n).join(', ')+(es.length>3?' et '+(es.length-3)+' autres':''):'Peu d\'espèces en ce moment.';
+ const pickG=es.length?es[new Date().getDate()%es.length]:null;$('#seasonImg').innerHTML=MUSH;if(pickG)wikiImg(pickG.w).then(s=>{if(s)$('#seasonImg').innerHTML=`<img src="${esc(s)}" alt="${esc(pickG.n)}">`})}
+$('#seasonCard').addEventListener('click',()=>{gFilter='saison';location.hash='especes';syncGf();renderGuide()});
+
+/* ---------- listes et fiche ---------- */
+const thumb=f=>{const c=color(f.species),u=photoUrl(f);return u?`<img class="ph" src="${u}" alt="" style="border-color:${c}">`:`<span class="ph" style="border-color:${c}">${MUSH}</span>`};
+const card=f=>`<button type="button" class="find" data-id="${esc(f.id)}">${thumb(f)}<span><span class="nm"><span class="dot" style="background:${color(f.species)}"></span><b>${esc(f.species)}</b><span class="mute">${esc(qtyTxt(f))}</span></span><span class="small">${esc(fmtDT(f.ts))} · ${esc(moon(f.ts).name)}</span><span class="small">${esc(wline(f)||'Météo non notée')}</span></span></button>`;
+function renderLists(){$('#recent').innerHTML=finds.length?finds.slice(0,3).map(card).join(''):'<p class="mute">Aucune trouvaille pour l\'instant. Touche « Ajouter » quand tu en trouves une.</p>';
+ const q=$('#q').value.trim().toLowerCase(),fs=finds.filter(f=>!q||f.species.toLowerCase().includes(q)||f.notes.toLowerCase().includes(q));
+ $('#list').innerHTML=fs.length?fs.map(card).join(''):'<p class="mute">Aucune trouvaille ne correspond.</p>'}
+document.addEventListener('click',e=>{const b=e.target.closest('.find');if(b)openDetail(b.dataset.id)});
+$('#q').addEventListener('input',renderLists);
+$('#searchBtn').addEventListener('click',()=>{location.hash='journal';setTimeout(()=>$('#q').focus(),80)});
+const sheet=$('#sheet'),sheetBody=$('#sheetBody');let cur=null;
+const acts='<button type="button" class="btn" data-act="edit">Modifier</button><button type="button" class="btn danger" data-act="del">Supprimer</button>';
+function openGroup(g){delete sheet.dataset.sp;sheetBody.innerHTML=`<div class="sh-top"><h2 id="dTitle">${esc(g.sp)}</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div><p class="small" style="margin:0 0 10px">${g.items.length} trouvailles à cet endroit</p><div class="list">${g.items.map(card).join('')}</div>`;sheet.hidden=false}
+function openDetail(id){const f=finds.find(x=>x.id===id);if(!f)return;cur=f;delete sheet.dataset.sp;const m=moon(f.ts),u=photoUrl(f),g=guideOf(f.species);
+ sheetBody.innerHTML=`<div class="sh-top"><h2 id="dTitle">${esc(f.species)}</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div>
+ ${u?`<img class="big" src="${u}" alt="${esc('Photo : '+f.species)}">`:''}
+ <dl class="kv"><dt>Date</dt><dd>${esc(fmtDT(f.ts))}</dd><dt>Quantité</dt><dd>${esc(qtyTxt(f))}</dd><dt>Position</dt><dd>${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}${here?' <span class="mute">(à '+fr(dist(here.lat,here.lon,f.lat,f.lon)/1000,1)+' km)</span>':''}</dd><dt>Lune</dt><dd>${esc(m.name)} (${m.illum} %)</dd>
+ ${f.temp!=null?`<dt>Temp. sur place</dt><dd>${fr(f.temp,1)} °C</dd>`:''}${f.hum!=null?`<dt>Humidité</dt><dd>${fr(f.hum)} %</dd>`:''}${f.wind!=null?`<dt>Vent</dt><dd>${fr(f.wind)} km/h</dd>`:''}${f.rainToday!=null?`<dt>Pluie du jour</dt><dd>${fr(f.rainToday,1)} mm</dd>`:''}${f.rain14!=null?`<dt>Pluie 14 jours</dt><dd>${fr(f.rain14,1)} mm</dd>`:f.rain7!=null?`<dt>Pluie 7 jours</dt><dd>${fr(f.rain7,1)} mm</dd>`:''}${f.sun14!=null?`<dt>Soleil 14 jours</dt><dd>${fr(f.sun14)} h</dd>`:''}</dl>
+ ${wxBlock(f)}
+ ${f.notes?`<p class="notes">${esc(f.notes)}</p>`:''}
+ <div class="row"><button type="button" class="btn" data-act="show">Voir sur la carte</button><a class="btn pri" href="${gmaps(f)}" target="_blank" rel="noopener">Y aller (Google Maps)</a>${g?`<button type="button" class="btn" data-act="guide" data-i="${GUIDE.indexOf(g)}">Fiche du guide</button>`:''}<button type="button" class="btn" data-act="color"><span class="dot" style="background:${color(f.species)}"></span>Couleur</button></div>
+ <div class="row" id="acts">${acts}</div>`;
+ sheet.hidden=false;sheetBody.querySelector('[data-act=close]').focus()}
+const closeSheet=()=>{sheet.hidden=true;cur=null};
+sheet.addEventListener('click',async e=>{if(e.target===sheet)return closeSheet();
+ const sw=e.target.closest('.sw');if(sw&&sheet.dataset.sp){colors[ckey(sheet.dataset.sp)]=sw.dataset.col;lsSet('champi.colors',colors);closeSheet();render();renderColList();return}
+ const bb=e.target.closest('[data-base]');if(bb){setBase(bb.dataset.base);closeSheet();return}
+ if(e.target.closest('.find'))return;
+ const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,f=cur;
+ if(a==='close')closeSheet();
+ if(a==='color'){openColor(f.species);return}
+ if(a==='show'){closeSheet();location.hash='carte';setTimeout(()=>{if(OK){map.invalidateSize();map.setView([f.lat,f.lon],17)}},60)}
+ if(a==='guide'){closeSheet();location.hash='especes';setTimeout(()=>openGuide(+el.dataset.i),60)}
+ if(a==='edit'){closeSheet();fillForm(f);location.hash='ajout'}
+ if(a==='del')$('#acts').innerHTML='<p style="margin:0;width:100%">Supprimer cette trouvaille pour de bon ?</p><button type="button" class="btn" data-act="keep">Garder</button><button type="button" class="btn danger" data-act="sure">Supprimer</button>';
+ if(a==='keep')$('#acts').innerHTML=acts;
+ if(a==='sure'){try{await delFind(f);closeSheet()}catch(x){$('#acts').innerHTML='<p class="err">La suppression a échoué. Réessaie.</p>'+acts}}});
+sheet.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ---------- formulaire ---------- */
+let editing=null,photoBlob=null,posTouched=false,pick=null,pickPin=null,wx=null,wxSeq=0,wxT=null;
+function parsePos(s){const m=String(s).match(/(-?\d{1,3}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);if(!m)return null;const a=num(m[1]),b=num(m[2]);
+ return a==null||b==null||Math.abs(a)>90||Math.abs(b)>180?null:[a,b]}
+function ensurePick(){if(!OK||pick)return;pick=L.map('pick',{zoomControl:true}).setView([46.6,2.4],6);pick.attributionControl.setPrefix(false);BASES[baseKey][1]().addTo(pick);
+ pick.on('click',e=>{posTouched=true;setPick(e.latlng.lat,e.latlng.lng)})}
+function setPick(lat,lon){$('#pos').value=lat.toFixed(5)+', '+lon.toFixed(5);$('#e-pos').textContent='';
+ if(OK&&pick){if(!pickPin){pickPin=L.marker([lat,lon],{draggable:true,icon:L.divIcon({className:'',html:'<div class="pin" style="--c:#E2953A"><span></span></div>',iconSize:[36,36],iconAnchor:[18,43]})}).addTo(pick);
+  pickPin.on('dragend',()=>{posTouched=true;const p=pickPin.getLatLng();setPick(p.lat,p.lng)})}else pickPin.setLatLng([lat,lon]);
+  pick.setView([lat,lon],Math.max(pick.getZoom(),16))}
+ scheduleWx()}
+$('#pos').addEventListener('change',()=>{const p=parsePos($('#pos').value);if(p){posTouched=true;setPick(p[0],p[1])}});
+$('#useGps').addEventListener('click',()=>{if(here){posTouched=false;setPick(here.lat,here.lon)}else $('#e-pos').textContent='Position GPS pas encore trouvée. Patiente quelques secondes.'});
+const showPhoto=()=>{const u=photoBlob?URL.createObjectURL(photoBlob):'';$('#photoBox').innerHTML=u?`<img src="${u}" alt="Ta photo">`:'<span>Pas encore de photo</span>';$('#rmPhoto').hidden=!photoBlob;$('#idFromForm').hidden=!photoBlob};
+const moonPrev=()=>{const ts=dtVal();if(Number.isFinite(ts)){const m=moon(ts);$('#moonPrev').textContent='Lune ce jour-là : '+m.name+' ('+m.illum+' %)'}};
+const WXHELP='Remplie toute seule quand la position est connue, pour la date choisie (réseau nécessaire).';
+function scheduleWx(){clearTimeout(wxT);wxT=setTimeout(()=>{if(!wx&&($('#temp').value||$('#rain').value||$('#sun').value))return;getWx(true)},700)}
+async function getWx(auto){const p=parsePos($('#pos').value),msg=$('#wxMsg'),ts=dtVal();
+ if(!p){if(!auto)msg.textContent='Indique d\'abord la position.';return}
+ if(!Number.isFinite(ts))return;
+ if(ts>Date.now()+2*day){msg.textContent='Pas de météo pour une date dans le futur.';return}
+ const key=p[0].toFixed(3)+','+p[1].toFixed(3)+','+ymd(ts)+'T'+new Date(ts).getHours();if(auto&&wx&&wx.key===key)return;
+ const seq=++wxSeq;msg.textContent='Récupération de la météo…';
+ try{const end=ymd(ts),start=ymd(ts-14*day),old=(Date.now()-ts)/day>70;
+  const url=(old?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast')+`?latitude=${p[0].toFixed(4)}&longitude=${p[1].toFixed(4)}&start_date=${start}&end_date=${end}&daily=precipitation_sum,sunshine_duration,temperature_2m_max,temperature_2m_min&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto`;
+  const r=await fetch(url);if(!r.ok)throw 0;const j=await r.json();if(seq!==wxSeq)return;
+  const D=j.daily||{},t=D.time||[],g=(k,i)=>D[k]?num(D[k][i]):null;
+  const all=t.map((d,i)=>{const s=g('sunshine_duration',i);return{d,r:g('precipitation_sum',i),s:s==null?null:Math.round(s/360)/10,x:g('temperature_2m_max',i),n:g('temperature_2m_min',i)}});
+  const hist=all.filter(h=>h.d<end).slice(-14),today=all.find(h=>h.d===end),H=j.hourly||{},hi=(H.time||[]).indexOf(end+'T'+pad(new Date(ts).getHours())+':00');
+  const hv=k=>hi>=0&&H[k]?num(H[k][hi]):null;
+  wx={...summ(hist),hist,rainToday:today?today.r:null,temp:hv('temperature_2m'),hum:hv('relative_humidity_2m'),wind:hv('wind_speed_10m'),key};
+  $('#temp').value=wx.temp??'';$('#hum').value=wx.hum??'';$('#rain').value=wx.rain14??'';$('#sun').value=wx.sun14??'';
+  $('#wxChart').innerHTML=wxBlock(wx);msg.textContent='Météo récupérée (Open-Meteo).'}
+ catch(e){if(seq===wxSeq)msg.textContent='Météo indisponible (pas de réseau ?). Tu peux la remplir à la main.'}}
+$('#getWx').addEventListener('click',()=>getWx(false));
+const clearErr=()=>document.querySelectorAll('#form .err').forEach(p=>p.textContent='');
+const err=(k,t)=>{$('#e-'+k).textContent=t};
+function resetForm(){editing=null;photoBlob=null;posTouched=false;wx=null;wxSeq++;$('#form').reset();showPhoto();$('#dt').value=localDT(Date.now());$('#qty').value='';$('#unit').value='kg';clearErr();
+ $('#formTitle').textContent='Nouvelle trouvaille';$('#wxChart').innerHTML='';$('#wxMsg').textContent=WXHELP;moonPrev()}
+function fillForm(f){resetForm();editing=f;photoBlob=f.photo;posTouched=true;showPhoto();$('#formTitle').textContent='Modifier : '+f.species;
+ $('#sp').value=f.species;$('#qty').value=fr(f.qty,2);$('#unit').value=f.unit;$('#dt').value=localDT(f.ts);$('#temp').value=f.temp??'';$('#hum').value=f.hum??'';$('#rain').value=f.rain14??'';$('#sun').value=f.sun14??'';$('#notes').value=f.notes;
+ if(f.hist.length){wx={hist:f.hist,rain14:f.rain14,sun14:f.sun14,rain7:f.rain7,t14:f.t14,tmin14:f.tmin14,tmax14:f.tmax14,rainToday:f.rainToday,wind:f.wind,key:f.lat.toFixed(3)+','+f.lon.toFixed(3)+','+ymd(f.ts)+'T'+new Date(f.ts).getHours()};$('#wxChart').innerHTML=wxBlock(wx)}
+ moonPrev();setTimeout(()=>{ensurePick();if(pick)pick.invalidateSize();$('#pos').value=f.lat.toFixed(5)+', '+f.lon.toFixed(5);if(pick){if(!pickPin)setPick(f.lat,f.lon);else{pickPin.setLatLng([f.lat,f.lon]);pick.setView([f.lat,f.lon],16)}}},60)}
+$('#spList').innerHTML=GUIDE.filter(g=>g.k==='e').map(g=>`<option value="${esc(g.n)}"></option>`).join('');
+$('#chips').innerHTML=SUGG.map(s=>`<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$('#sp').value=b.dataset.s;err('sp','')}});
+$('#dt').addEventListener('input',()=>{moonPrev();scheduleWx()});
+$('#form').addEventListener('input',e=>{const p=$('#e-'+e.target.id);if(p)p.textContent=''});
+$('#cancel').addEventListener('click',()=>{resetForm();location.hash='carte'});
+$('#addTab').addEventListener('click',()=>{if(editing)resetForm()});
+$('#rmPhoto').addEventListener('click',()=>{photoBlob=null;showPhoto()});
+async function shrink(file,max,q){const u=URL.createObjectURL(file);try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+ const r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(),'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+$('#photo').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('#photoBox').innerHTML='<span>Préparation de la photo…</span>';
+ try{photoBlob=await shrink(file,1600,.85);showPhoto()}catch(x){photoBlob=null;$('#photoBox').innerHTML='<span>Cette photo n\'a pas pu être lue. Réessaie.</span>'}});
+$('#form').addEventListener('submit',async e=>{e.preventDefault();clearErr();
+ const sp=$('#sp').value.trim(),pos=parsePos($('#pos').value),ts=dtVal(),hum=num($('#hum').value),unit=$('#unit').value==='pcs'?'pcs':'kg';let qty=num($('#qty').value),ok=true;
+ if(!sp){err('sp','Indique l\'espèce.');ok=false}
+ if(!(qty>0)){err('qty','Indique une quantité, par exemple 0,5.');ok=false}
+ if(!pos){err('pos','Attends le GPS, touche la carte, ou colle des coordonnées comme 45.18321, 5.72410.');ok=false}
+ if(!Number.isFinite(ts)){err('dt','Cette date n\'est pas valide.');ok=false}
+ if(hum!=null&&(hum<0||hum>100)){err('hum','Entre 0 et 100.');ok=false}
+ if(!ok)return;
+ if(unit==='pcs')qty=Math.max(1,Math.round(qty));
+ const w=wx||{};
+ const f={id:editing?.id||('f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),species:sp,qty,unit,lat:pos[0],lon:pos[1],ts,temp:num($('#temp').value),hum,wind:w.wind??null,rainToday:w.rainToday??null,
+  rain7:w.rain7??(editing?editing.rain7:null),rain14:num($('#rain').value),sun14:num($('#sun').value),t14:w.t14??null,tmin14:w.tmin14??null,tmax14:w.tmax14??null,hist:w.hist||[],notes:$('#notes').value.trim(),photo:photoBlob};
+ const b=$('#saveBtn');b.textContent='Enregistrement…';
+ try{await saveFind(f);resetForm();location.hash='journal'}catch(x){$('#formErr').textContent='L\'enregistrement a échoué. La mémoire du téléphone est peut-être pleine.'}
+ finally{b.textContent='Enregistrer'}});
+
+/* ---------- identification par photo (Mushroom.id, Kindwise) ---------- */
+const KEYK='champi.kindwise';let idPhotos=[null,null,null],idSeq=0;
+const getKey=()=>lsGet(KEYK,'');
+function showSlots(){document.querySelectorAll('#slots .slot').forEach(s=>{const k=+s.dataset.k,b=idPhotos[k],si=s.querySelector('.si');s.classList.toggle('on',!!b);
+ if(si._u){URL.revokeObjectURL(si._u);si._u=null}if(b){si._u=URL.createObjectURL(b);si.innerHTML=`<img src="${si._u}" alt="">`}else si.innerHTML=CAM})}
+$('#slots').addEventListener('change',async e=>{const inp=e.target.closest('input[data-slot]');if(!inp)return;const file=inp.files[0];inp.value='';if(!file)return;
+ try{idPhotos[+inp.dataset.slot]=await shrink(file,1024,.85);$('#idErr').textContent='';showSlots()}catch(x){$('#idErr').textContent='Cette photo n\'a pas pu être lue. Réessaie.'}});
+$('#idClear').addEventListener('click',()=>{idPhotos=[null,null,null];showSlots();$('#idRes').innerHTML='';$('#idErr').textContent=''});
+$('#idFromForm').addEventListener('click',()=>{if(photoBlob){idPhotos=[photoBlob,null,null];showSlots();$('#idRes').innerHTML='';location.hash='identifier'}});
+const toData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+function edib(v){const s=String(v||'').toLowerCase();if(!s)return null;
+ if(s.includes('deadly'))return['Mortel selon la base','b-err'];if(s.includes('poison')||s.includes('toxic'))return['Toxique selon la base','b-warn'];
+ if(s.includes('psycho'))return['Psychoactif selon la base','b-warn'];if(s.includes('inedible')||s.includes('not edible'))return['Non comestible selon la base','b-mute'];
+ if(s.includes('edible')||s.includes('choice'))return['Dit comestible : à faire vérifier','b-mute'];return['Comestibilité : '+s,'b-mute']}
+$('#idGo').addEventListener('click',async()=>{const er=$('#idErr'),res=$('#idRes');er.textContent='';$('#idKey').hidden=true;
+ const imgs=idPhotos.filter(Boolean);if(!imgs.length){er.textContent='Ajoute au moins une photo.';return}
+ const key=getKey();if(!key){$('#idKey').hidden=false;return}
+ const seq=++idSeq,btn=$('#idGo');btn.textContent='Identification…';res.innerHTML='';
+ try{const body={images:await Promise.all(imgs.map(toData)),similar_images:false,datetime:ymd(Date.now())};
+  if($('#idLoc').checked&&here){body.latitude=Math.round(here.lat*10)/10;body.longitude=Math.round(here.lon*10)/10}
+  const r=await fetch('https://mushroom.kindwise.com/api/v1/identification?details=common_names,url,edibility,look_alike,psychoactive&language=fr',{method:'POST',headers:{'Content-Type':'application/json','Api-Key':key},body:JSON.stringify(body)});
+  if(seq!==idSeq)return;
+  if(r.status===401||r.status===403){er.textContent='La clé n\'est pas acceptée. Vérifie-la dans les réglages.';return}
+  if(r.status===402||r.status===429){er.textContent='Plus de crédits disponibles sur ta clé, ou trop de demandes. Réessaie plus tard ou ajoute des crédits sur admin.kindwise.com.';return}
+  if(!r.ok){er.textContent='Le service a répondu avec une erreur ('+r.status+'). Réessaie.';return}
+  const j=await r.json(),R=j.result||{},isM=R.is_mushroom,sg=((R.classification||{}).suggestions||[]).filter(s=>num(s.probability)>=0.03).slice(0,5);
+  let h='<h2>Résultats</h2><p class="note">Résultat d\'une intelligence artificielle : il peut être faux. Compare toujours avec les critères du guide et fais vérifier avant de manger.</p>';
+  if(isM&&isM.binary===false)h+='<p class="note">D\'après le service, la photo ne ressemble pas à un champignon. Reprends-la de plus près.</p>';
+  if(!sg.length)h+='<p class="mute">Aucune espèce trouvée avec assez de certitude. Essaie avec 3 photos nettes : chapeau, dessous et pied entier.</p>';
+  if(sg.length&&num(sg[0].probability)<0.5)h+='<p class="note">Identification incertaine : ajoute les photos qui manquent (dessous, pied entier avec la base).</p>';
+  h+=sg.map((s,i)=>{const d=s.details||{},lat=String(s.name||''),g=guideLatin(lat),cn=Array.isArray(d.common_names)&&d.common_names.length?String(d.common_names[0]):'',title=g?g.n:(cn?cn.charAt(0).toUpperCase()+cn.slice(1):lat),p=Math.round(num(s.probability)*100),e=edib(d.edibility),la=Array.isArray(d.look_alike)?d.look_alike.slice(0,4):[];
+   return `<div class="res"><div class="top"><span class="ri" data-latin="${esc(lat)}">${MUSH}</span><span><b style="font-size:17px">${esc(title)}</b> <i class="mute">${esc(lat)}</i><div class="prob"><i style="width:${p}%"></i></div><span class="small">${p} % de ressemblance</span></span></div>
+   <div>${g?badges(g):''}${e?`<span class="badge ${e[1]}">${esc(e[0])}</span>`:''}${d.psychoactive===true?'<span class="badge b-warn">Psychoactif</span>':''}</div>
+   ${la.length?`<p class="small" style="margin-top:8px">Sosies signalés : ${la.map(x=>{const lg=guideLatin(x&&x.name);return esc(lg?lg.n+' ('+x.name+')':x&&x.name)}).join(', ')}</p>`:''}
+   <div class="row">${g?`<button type="button" class="btn" data-gi="${GUIDE.indexOf(g)}">Fiche du guide</button>`:''}<button type="button" class="btn" data-use="${i}">Noter comme trouvaille</button></div></div>`}).join('');
+  res.innerHTML=h;res._sg=sg;
+  res.querySelectorAll('.ri[data-latin]').forEach(el=>{const n=el.dataset.latin;if(n)wikiImg(n.replace(/ /g,'_')).then(s=>{if(s)el.innerHTML=`<img src="${esc(s)}" alt="">`})});
+  res.scrollIntoView({behavior:'smooth',block:'start'})}
+ catch(x){if(seq===idSeq)er.textContent='Impossible de joindre le service d\'identification. Vérifie ta connexion et réessaie.'}
+ finally{if(seq===idSeq)btn.textContent='Identifier'}});
+$('#idRes').addEventListener('click',e=>{const gi=e.target.closest('[data-gi]');if(gi){location.hash='especes';setTimeout(()=>openGuide(+gi.dataset.gi),60);return}
+ const u=e.target.closest('[data-use]');if(!u)return;const s=$('#idRes')._sg[+u.dataset.use],d=s.details||{},g=guideLatin(s.name),cn=Array.isArray(d.common_names)&&d.common_names[0]?String(d.common_names[0]):'';
+ resetForm();$('#sp').value=g?g.n:(cn?cn.charAt(0).toUpperCase()+cn.slice(1):String(s.name||''));photoBlob=idPhotos.find(Boolean)||null;showPhoto();location.hash='ajout'});
+$('#apikey').value=getKey();
+$('#keySave').addEventListener('click',()=>{const k=$('#apikey').value.trim();if(!k){$('#keyMsg').textContent='Colle d\'abord ta clé.';return}lsSet(KEYK,k);$('#keyMsg').textContent='Clé enregistrée sur ce téléphone.'});
+$('#keyDel').addEventListener('click',()=>{lsSet(KEYK,'');$('#apikey').value='';$('#keyMsg').textContent='Clé effacée.'});
+
+/* ---------- stats, réglages, sauvegarde ---------- */
+let statSp=null;
+function renderStats(){const sps=species();if(statSp&&!sps.includes(statSp))statSp=null;
+ $('#spf').innerHTML=[`<button type="button" class="chip" data-sp="" aria-pressed="${!statSp}">Toutes</button>`,...sps.map(s=>`<button type="button" class="chip" data-sp="${esc(s)}" aria-pressed="${statSp===s}"><span class="dot" style="background:${color(s)};margin-right:6px;vertical-align:-1px"></span>${esc(s)}</button>`)].join('');
+ const fs=statSp?finds.filter(f=>f.species===statSp):finds;
+ if(!fs.length){$('#statsBody').innerHTML='<p class="mute">Ajoute quelques trouvailles pour voir apparaître tes conditions idéales.</p>';return}
+ const rng=(a,u,d=0)=>a.length?`${fr(Math.min(...a),d)} à ${fr(Math.max(...a),d)} ${u} <span class="mute">(moyenne ${fr(a.reduce((x,y)=>x+y,0)/a.length,d)})</span>`:'<span class="mute">pas encore noté</span>';
+ const col=k=>fs.map(f=>f[k]).filter(v=>v!=null);
+ const mc={};fs.forEach(f=>{const n=moon(f.ts).name;mc[n]=(mc[n]||0)+1});const tops=Object.entries(mc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const per=Array(12).fill(0);fs.forEach(f=>per[new Date(f.ts).getMonth()]++);const mx=Math.max(1,...per);
+ const pcs=fs.filter(f=>f.unit==='pcs').reduce((a,f)=>a+f.qty,0),kg=fs.filter(f=>f.unit==='kg').reduce((a,f)=>a+f.qty,0);
+ $('#statsBody').innerHTML=`<div class="tiles"><div class="tile"><b>${fs.length}</b>trouvaille${fs.length>1?'s':''}</div>${kg?`<div class="tile"><b>${fr(kg,2)}</b>kg</div>`:''}${pcs?`<div class="tile"><b>${pcs}</b>pièces</div>`:''}</div>
+ <div class="box"><h3>Conditions de tes trouvailles</h3><dl class="kv"><dt>Pluie 14 j</dt><dd>${rng(col('rain14'),'mm')}</dd><dt>Soleil 14 j</dt><dd>${rng(col('sun14'),'h')}</dd><dt>Temp. moy. 14 j</dt><dd>${rng(col('t14'),'°C',1)}</dd><dt>Temp. sur place</dt><dd>${rng(col('temp'),'°C')}</dd><dt>Humidité</dt><dd>${rng(col('hum'),'%')}</dd></dl></div>
+ <div class="box"><h3>Lunes les plus fréquentes</h3>${tops.map(([n,c])=>`<div>${esc(n)} <span class="mute">: ${c}</span></div>`).join('')}</div>
+ <div class="box"><h3>Trouvailles par mois</h3><div style="display:grid;gap:5px">${per.map((c,i)=>`<div class="bar"><span>${MOIS[i]}</span><span>${c?`<i style="width:${Math.round(c/mx*100)}%"></i>`:''}</span><span>${c||''}</span></div>`).join('')}</div></div>`}
+$('#spf').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){statSp=b.dataset.sp||null;renderStats()}});
+function renderColList(){const sps=species();$('#colList').innerHTML=sps.length?sps.map(s=>`<button type="button" data-csp="${esc(s)}"><span class="dot" style="background:${color(s)};width:18px;height:18px"></span>${esc(s)}</button>`).join(''):'<p class="mute" style="margin:0">Tes espèces apparaîtront ici après ta première trouvaille.</p>'}
+$('#colList').addEventListener('click',e=>{const b=e.target.closest('[data-csp]');if(b)openColor(b.dataset.csp)});
+const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const dec=(n,d)=>n==null?'':n.toFixed(d).replace('.',',');
+const stamp=()=>ymd(Date.now());
+$('#exp').addEventListener('click',()=>{if(!finds.length){$('#bakMsg').textContent='Rien à exporter pour l\'instant.';return}
+ const csv='﻿'+['date;espece;quantite;unite;latitude;longitude;temperature_c;humidite_pct;vent_kmh;pluie_jour_mm;pluie_14j_mm;soleil_14j_h;temp_moy_14j_c;lune;illumination_pct;notes',...finds.map(f=>{const m=moon(f.ts);
+  return [fmtDT(f.ts),cell(f.species),dec(f.qty,f.unit==='kg'?2:0),f.unit==='kg'?'kg':'pièces',dec(f.lat,5),dec(f.lon,5),dec(f.temp,1),dec(f.hum,0),dec(f.wind,0),dec(f.rainToday,1),dec(f.rain14,1),dec(f.sun14,1),dec(f.t14,1),m.name,m.illum,cell(f.notes)].join(';')})].join('\n');
+ download('mes-champignons-'+stamp()+'.csv',new Blob([csv],{type:'text/csv'}));$('#bakMsg').textContent='Fichier CSV téléchargé.'});
+$('#bak').addEventListener('click',async()=>{if(!finds.length){$('#bakMsg').textContent='Rien à sauvegarder pour l\'instant.';return}$('#bakMsg').textContent='Préparation de la sauvegarde…';
+ const out=[];for(const f of finds)out.push({...f,photo:f.photo?await toData(f.photo):null});
+ download('sauvegarde-champignons-'+stamp()+'.json',new Blob([JSON.stringify({app:'champignons',v:3,finds:out,colors})],{type:'application/json'}));$('#bakMsg').textContent='Sauvegarde téléchargée, photos comprises. Garde ce fichier en lieu sûr.'});
+$('#restore').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const msg=$('#bakMsg');
+ try{const j=JSON.parse(await file.text());if(!j||!Array.isArray(j.finds))throw 0;let n=0;
+  if(j.colors&&typeof j.colors==='object')for(const [k,v] of Object.entries(j.colors))if(typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v))colors[ckey(k)]=v;lsSet('champi.colors',colors);
+  for(const o of j.finds){let ph=null;if(typeof o.photo==='string'&&o.photo.startsWith('data:image/')){try{ph=await (await fetch(o.photo)).blob()}catch(x){}}
+   const f=norm({...o,unit:o.unit||'pcs',photo:ph});if(f){await tx(s=>s.put(f));dropUrl(f.id);n++}}
+  await load();render();msg.textContent=n+' trouvaille'+(n>1?'s':'')+' restaurée'+(n>1?'s':'')+'.'}
+ catch(x){msg.textContent='Ce fichier n\'est pas une sauvegarde de l\'application.'}});
+
+/* ---------- guide ---------- */
+const RISK={c:['Comestible','b-ok'],0:['Immangeable, sans danger','b-mute'],1:['Toxique','b-warn'],2:['Mortel','b-err']};
+const DIFF=[['Facile','b-ok'],['Attention aux confusions','b-warn'],['Pour connaisseurs','b-err']];
+GUIDE.forEach(g=>{if(g.k==='t')g.so=GUIDE.filter(e=>e.k==='e'&&e.so.some(s=>s[0]===g.n)).map(e=>e.n)});
+const badges=g=>g.k==='e'?`<span class="badge b-ok">Comestible</span><span class="badge ${DIFF[g.d][1]}">${DIFF[g.d][0]}</span>`:`<span class="badge ${RISK[g.r][1]}">${RISK[g.r][0]}</span>`;
+let wcache=lsGet('champi.wiki',{}),gFilter='all';
+async function wikiImg(w){if(wcache[w])return wcache[w];for(const lang of ['en','fr']){try{const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(w)}`);if(!r.ok)continue;const j=await r.json();const s=j.thumbnail&&j.thumbnail.source;if(s&&/^https:\/\//.test(s)){wcache[w]=s;lsSet('champi.wiki',wcache);return s}}catch(e){}}return ''}
+const bigUrl=s=>s.replace(/\/(\d+)px-/,'/640px-');
+const gio=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){gio.unobserve(en.target);fillThumb(en.target)}}),{rootMargin:'200px'}):null;
+async function fillThumb(el){const s=await wikiImg(el.dataset.w);if(s)el.innerHTML=`<img src="${esc(s)}" alt="" loading="lazy">`}
+function gBody(g){const look=g.k==='e'?g.so.map(([n,r,t])=>{const ref=guideOf(n);return `<li><span class="badge ${RISK[r][1]}">${RISK[r][0]}</span><br><b>${n}</b> : ${t}${ref?`<br><button type="button" class="linkbtn" data-goto="${GUIDE.indexOf(ref)}">Voir la fiche</button>`:''}</li>`}).join('')
+  :g.so.map(n=>`<li><span class="badge b-ok">Comestible</span> <b>${n}</b><br><button type="button" class="linkbtn" data-goto="${GUIDE.indexOf(guideOf(n))}">Voir la fiche</button></li>`).join('');
+ return `<figure class="gfig"><img data-w="${g.w}" alt="Photo : ${g.n}" hidden><figcaption>${g.l} · <a href="https://fr.wikipedia.org/wiki/${encodeURIComponent(g.w)}" target="_blank" rel="noopener">voir sur Wikipédia</a></figcaption></figure>
+ <dl class="kv"><dt>Chapeau</dt><dd>${g.ch}</dd><dt>Dessous</dt><dd>${g.de}</dd><dt>Pied</dt><dd>${g.pi}</dd><dt>Chair</dt><dd>${g.cr}</dd><dt>Où</dt><dd>${g.ha}</dd><dt>Quand</dt><dd>${g.sa}</dd></dl>
+ ${g.k==='e'?`<p class="cu"><b>En cuisine :</b> ${g.cu}</p>`:`<p class="danger">Danger : ${g.da}</p>`}
+ ${look?`<h4>${g.k==='e'?'Ne pas confondre avec':'Peut être confondu avec'}</h4><ul class="look">${look}</ul>`:''}`}
+async function fillBig(img){const s=await wikiImg(img.dataset.w);if(!s)return;img.onerror=()=>{img.onerror=null;img.src=s};img.src=bigUrl(s);img.hidden=false}
+const syncGf=()=>document.querySelectorAll('#gf .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===gFilter));
+function renderGuide(){const q=$('#gq').value.trim().toLowerCase();
+ const list=GUIDE.map((g,i)=>({g,i})).filter(({g})=>(gFilter==='all'||(gFilter==='saison'?inSeason(g):g.k===gFilter))&&(!q||[g.n,g.l,g.ch,g.de,g.pi,g.cr,g.ha].join(' ').toLowerCase().includes(q)));
+ $('#gcount').textContent=list.length+' espèce'+(list.length>1?'s':'')+(gFilter==='saison'?' en saison ce mois-ci':'');
+ $('#guideList').innerHTML=list.map(({g,i})=>`<details class="g" data-i="${i}"><summary><span class="gthumb" data-w="${g.w}">${MUSH}</span><span><b>${g.n}</b> <i class="mute">${g.l}</i><br>${badges(g)}</span></summary><div class="gbody"></div></details>`).join('');
+ document.querySelectorAll('#guideList .gthumb').forEach(el=>gio?gio.observe(el):fillThumb(el))}
+$('#guideList').addEventListener('toggle',e=>{const d=e.target;if(d.open&&!d.querySelector('.gbody').innerHTML){const g=GUIDE[+d.dataset.i];d.querySelector('.gbody').innerHTML=gBody(g);fillBig(d.querySelector('.gfig img'))}},true);
+function openGuide(i){if(!document.querySelector(`#guideList details[data-i="${i}"]`)){$('#gq').value='';gFilter='all';syncGf();renderGuide()}
+ const d=document.querySelector(`#guideList details[data-i="${i}"]`);if(!d)return;d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),50)}
+$('#guideList').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b)openGuide(+b.dataset.goto)});
+$('#gq').addEventListener('input',renderGuide);
+$('#gf').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;gFilter=b.dataset.f;syncGf();renderGuide()});
+
+/* ---------- vues ---------- */
+const VIEWS=['carte','journal','ajout','identifier','stats','especes','reglages'];
+function route(){let h=location.hash.slice(1);if(h==='liste')h='journal';if(h==='guide')h='especes';const v=VIEWS.includes(h)?h:'carte';
+ if(mapcard.classList.contains('full')&&v!=='carte')setFull(false);
+ document.querySelectorAll('main>section[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='carte'&&OK)setTimeout(()=>map.invalidateSize(),30);
+ if(v==='stats')renderStats();
+ if(v==='reglages')renderColList();
+ if(v==='ajout'){moonPrev();setTimeout(()=>{ensurePick();if(pick){pick.invalidateSize();if(!editing&&!posTouched&&here)setPick(here.lat,here.lon)}},30)}
+ window.scrollTo(0,0)}
+function render(){setStatus();renderPills();renderLists();drawPins();checkNear();if(!$('[data-view=stats]').hidden)renderStats();if(!$('[data-view=reglages]').hidden)renderColList()}
+window.addEventListener('hashchange',route);
+
+resetForm();showSlots();renderGuide();renderSeason();route();
+if(!window.isSecureContext)gpsMsg('Le GPS ne marche que si la page est ouverte en https.');
+else if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+else gpsMsg('Ce navigateur ne donne pas accès au GPS.');
+openDB().then(load).then(render).catch(()=>{$('#status').textContent='Impossible d\'ouvrir la mémoire de l\'application dans ce navigateur.'});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body>
+</html>
