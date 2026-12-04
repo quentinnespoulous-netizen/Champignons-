@@ -32,7 +32,7 @@ main{max-width:720px;margin:0 auto;padding:10px 16px 16px}
 .near{background:#20341F;border:1px solid #3B5A35;border-radius:16px;padding:12px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .mapcard{position:relative;height:min(56vh,470px);min-height:320px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 #map{position:absolute;inset:0}
-.mapcard.full{position:fixed;inset:0;height:auto;border-radius:0;border:0;z-index:1300}
+.mapcard.full{position:fixed;inset:0;height:auto!important;min-height:0;border-radius:0;border:0;z-index:1300}
 .mc{position:absolute;z-index:1000;width:46px;height:46px;border-radius:13px;background:rgba(21,28,22,.9);border:1px solid rgba(255,255,255,.08);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .mc.tl{left:12px;top:12px}.mc.tr{right:12px;top:12px}.mc.br{right:12px;bottom:28px}
 .mapcard.full .mc.tl{top:calc(12px + env(safe-area-inset-top))}.mapcard.full .mc.tr{top:calc(12px + env(safe-area-inset-top))}.mapcard.full .mc.br,.mapcard.full .zoom{bottom:calc(28px + env(safe-area-inset-bottom))}
