@@ -238,6 +238,50 @@ body:has(.mapcard.full) .pwa-bars{top:calc(126px + env(safe-area-inset-top));bot
 .carnav .note{margin:10px 0 0;text-align:left;width:100%}.carnav .note p+p{margin-top:6px}
 .carnav [data-car=comp]{margin:10px 0 0}
 
+/* Chasse : bandeau fin au-dessus de la carte + feuille « Chasse et sécurité ». Variables du thème uniquement. */
+.hc{--pc:var(--mute);display:flex;align-items:center;gap:2px;min-height:56px;margin:0 0 8px;padding:0 4px 0 0;border:1px solid var(--line);border-left:6px solid var(--pc);border-radius:16px;background:var(--card);background:color-mix(in srgb,var(--pc) 9%,var(--card));color:var(--ink)}
+.hc[hidden]{display:none}
+.l-high{--pc:var(--err)}.l-mid{--pc:var(--warn)}.l-low{--pc:var(--ok)}.l-off{--pc:var(--mute)}
+.hc-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:54px;padding:5px 2px 5px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.hc-ic{flex:none;color:var(--pc);display:grid;place-items:center}
+.hc-ic svg{width:22px;height:22px}
+.hc-tx{flex:1;min-width:0}
+.hc-tx b{display:block;font-size:16px;font-weight:700;line-height:1.25;color:var(--pc)}
+.hc.l-off .hc-tx b{color:var(--ink)}
+.hc-tx small{display:block;font-size:14px;line-height:1.3;color:var(--mute);margin-top:1px}
+.hc-go{flex:none;color:var(--mute);display:grid;place-items:center}
+.hc .x{color:var(--mute)}
+.hc-main:focus-visible,.hc .x:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* feuille */
+.hc-day{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);margin:0 0 8px}
+.hc-day p{margin:0}
+.hc-dt{font-size:14px;color:var(--mute)}
+.hc-st{font-size:18px;font-weight:700;line-height:1.3;margin:2px 0 4px!important;color:var(--pc)}
+.hc-st.l-off{color:var(--ink)}
+.hc-why{font-size:15px;line-height:1.45;margin-top:4px!important}
+.hc-est{font-size:14px;line-height:1.4;color:var(--warn);margin:6px 0 0}
+.hc-wk{display:grid;gap:6px}
+.hc-r{border:1px solid var(--line);border-left:6px solid var(--pc);border-radius:12px;background:var(--card)}
+.hc-r summary{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;cursor:pointer;list-style:none}
+.hc-r summary::-webkit-details-marker{display:none}
+.hc-r summary::after{content:'';flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-top:-4px}
+.hc-r[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.hc-rd{flex:none;width:70px;font-size:15px;color:var(--mute)}
+.hc-rt{font-size:15px;font-weight:700;color:var(--pc);line-height:1.3}
+.hc-r.l-off .hc-rt{color:var(--ink)}
+.hc-r p{margin:0;padding:0 12px 10px 94px;font-size:14px;line-height:1.45}
+.hc-r summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px}
+.hc-h{font-size:17px;margin:18px 0 6px}
+.hc-zone{flex-wrap:wrap}
+.hc-zn{margin:2px 0 0}
+.hc-kv{font-size:15px;line-height:1.4}
+.hc-ul{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
+.hc-ul li{margin:0 0 6px}
+.hc-ct{display:flex;flex-direction:column;gap:8px;margin:0 0 6px}
+.hc-ct .btn{justify-content:center;text-decoration:none}
+.hc-src a{color:var(--leaf);overflow-wrap:anywhere}
+@media(max-width:360px){.hc-r p{padding-left:12px}}
+
 /* Coins à surveiller (prévision) : uniquement les variables du thème (clair par défaut, sombre) */
 .pv{margin:0 0 4px}
 .pv-sh{align-items:center}
@@ -395,6 +439,8 @@ body:has(.mapcard.full) .pwa-bars{top:calc(126px + env(safe-area-inset-top));bot
 <button type="button" class="mc br" id="locate" aria-label="Me localiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L3 11l7 3 3 7z"/></svg></button>
 </div>
 <div class="carfb" id="carFb" hidden></div>
+<div id="hc" hidden></div>
+
 <div class="pv" id="pv" role="region" aria-labelledby="pvT" hidden></div>
 
 <!--CARTE_EXTRA-->
@@ -478,6 +524,8 @@ body:has(.mapcard.full) .pwa-bars{top:calc(126px + env(safe-area-inset-top));bot
 <p class="small" style="margin:0 0 10px">Tes trouvailles sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps, et avant de changer de téléphone.</p>
 <div class="row" style="margin:0"><button class="btn" id="bak" type="button">Sauvegarder (fichier)</button><label class="btn">Restaurer<input id="restore" type="file" accept="application/json,.json" class="vh"></label><button class="btn" id="exp" type="button">Exporter en CSV</button></div>
 <p class="small" id="bakLast"></p><p class="small" id="bakMsg" role="status"></p></div>
+<div class="box" id="hcBox"><h3>Chasse</h3><p class="small" style="margin:0 0 4px">Le bandeau de l'accueil dit si c'est un jour de chasse en Lozère. L'afficher :</p><div class="chips" id="hcShow"><button type="button" class="chip" data-hc-show="saison" aria-pressed="true">En saison</button><button type="button" class="chip" data-hc-show="tjs" aria-pressed="false">Toute l'année</button><button type="button" class="chip" data-hc-show="non" aria-pressed="false">Jamais</button></div><button type="button" class="btn" id="hcOpen" style="margin-top:8px">Jours de chasse et précautions</button></div>
+
 <div class="box" id="themeBox"><h3>Apparence</h3><p class="small" style="margin:0 0 4px">Clair : plus lisible en journée. Sombre : plus doux la nuit.</p><div class="chips" id="themeChips"><button type="button" class="chip" data-theme-set="light" aria-pressed="true">Clair</button><button type="button" class="chip" data-theme-set="dark" aria-pressed="false">Sombre</button></div></div>
 
 <!--REGLAGES_EXTRA-->
@@ -1413,6 +1461,181 @@ if(carMapOn()){
  map.on('click',e=>{if(!placing||!e||!e.latlng)return;stopPlacing();carSave(e.latlng.lat,e.latlng.lng,null);delete sheet.dataset.sp;showSaved(true)});
 }else{const fb=$('#carFb');if(fb){fb.innerHTML=`<button type="button" class="btn">${carIc(20)}<span id="carFbT"></span></button>`;fb.querySelector('button').addEventListener('click',carOpen);fb.hidden=false}}
 carSync();
+
+}
+
+/* ===== feature: chasse ===== */
+{
+/* « Chasse » : jour de chasse ou non en Lozère, horaires du jour et précautions pour les cueilleurs.
+   Règles de la saison 2026-2027 : arrêté préfectoral n° DDT-SEB-2026-152-0005 du 1er juin 2026 (Lozère).
+   - ouverture générale du 13 sept. 2026 au 28 févr. 2027 (art. 2) ;
+   - chasse suspendue mardi, jeudi et vendredi, sauf jours fériés (art. 5-1), avec exceptions (art. 5-2) : affût et approche,
+     bécasse au chien du 20 oct. au 30 nov., postes fixes, chiens de sang, et le jeudi le grand gibier et les battues au sanglier
+     dans les pays Sauveterre, Méjean, Aigoual, Mont Lozère et Cévennes ;
+   - sanglier : individuel sans chien du 15 août au 5 sept., battues dès le 6 sept., jusqu'au 31 mars dans ces mêmes pays (art. 3) ;
+   - horaires : d'1 h avant le lever du soleil à 1 h après son coucher, à Mende (art. 5-3).
+   Les autres saisons sont estimées (2e dimanche de septembre → fin février) et signalées comme telles. Tout marche hors ligne. */
+const hc=$('#hc');
+if(hc){
+const KEY='champi.chasse';
+const MA=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MF=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const JC=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const MENDE=[44.5181,3.4995];
+const ARR='https://www.saint-bauzile.fr/wp-content/uploads/sites/12/2026/06/2026-06-01-ARRP-ddt-seb-2026-152-0005.pdf';
+const FNC='https://www.chasseurdefrance.com/pratiquer/dates-de-chasse/federation-departementale-de-la-lozere/';
+const ONF='https://www.onf.fr/chasse/les-calendriers-de-chasse-en-foret-domaniale';
+const FFR='https://www.ffrandonnee.fr/randonner/conseils/randonnee-en-periode-de-chasse-la-prudence-est-de-mise';
+const ICON='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+const CHEV='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+let cfg=lsGet(KEY,null);
+if(!cfg||typeof cfg!=='object')cfg={};
+if(!['caus','autre','unk'].includes(cfg.zone))cfg.zone='unk';
+if(!['saison','tjs','non'].includes(cfg.show))cfg.show='saison';
+const save=()=>lsSet(KEY,cfg);
+
+/* ---------- dates (chaînes AAAA-MM-JJ, calcul en UTC pour éviter les changements d'heure) ---------- */
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const S=dt=>dt.toISOString().slice(0,10);
+const add=(s,n)=>S(new Date(D(s).getTime()+n*day));
+const dow=s=>D(s).getUTCDay();
+const fmtDay=s=>{const d=D(s);return `${JN[d.getUTCDay()]} ${d.getUTCDate()} ${MA[d.getUTCMonth()]}`};
+const fmtLong=s=>{const d=D(s);return `${d.getUTCDate()===1?'1er':d.getUTCDate()} ${MF[d.getUTCMonth()]} ${d.getUTCFullYear()}`};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return `${y}-${pad(mo)}-${pad(da)}`}
+const holCache={};
+function holidays(y){if(holCache[y])return holCache[y];const e=easter(y);
+ return holCache[y]=new Set([`${y}-01-01`,add(e,1),`${y}-05-01`,`${y}-05-08`,add(e,39),add(e,50),`${y}-07-14`,`${y}-08-15`,`${y}-11-01`,`${y}-11-11`,`${y}-12-25`])}
+const isHol=s=>holidays(+s.slice(0,4)).has(s);
+
+/* ---------- saisons ---------- */
+const KNOWN={2026:{open:'2026-09-13',close:'2027-02-28',bat:'2026-09-06',batEnd:'2027-03-31',aff:'2026-08-15',bec:['2026-10-20','2026-11-30']}};
+function season(y){if(KNOWN[y])return{y,...KNOWN[y],est:false};
+ const s1=`${y}-09-01`,first=add(s1,(7-dow(s1))%7),open=add(first,7);
+ const close=add(`${y+1}-03-01`,-1);
+ return{y,open,close,bat:add(open,-7),batEnd:`${y+1}-03-31`,aff:`${y}-08-15`,bec:[`${y}-10-20`,`${y}-11-30`],est:true}}
+const campaign=s=>{const y=+s.slice(0,4),m=+s.slice(5,7);return m>=7?y:y-1};
+const inSeasonWin=s=>{const S0=season(campaign(s));return s>=S0.aff&&s<=S0.batEnd};
+
+/* ---------- état d'un jour ---------- */
+function info(s){const z=cfg.zone,cz=z!=='autre',S0=season(campaign(s)),wd=dow(s),hol=isHol(s);
+ const susp=!hol&&(wd===2||wd===4||wd===5),thu=!hol&&wd===4;
+ const PAYS="les Causses (Sauveterre, Méjean), l'Aigoual, le mont Lozère et les Cévennes";
+ let r;
+ if(s>=S0.open&&s<=S0.close){
+  if(!susp)r={l:'high',t:'Jour de chasse',s:hol&&(wd===2||wd===4||wd===5)?`Jour férié : la chasse est permise même un ${JN[wd]}.`:'Battues et chasse possibles partout dans le département.'};
+  else if(thu&&cz)r={l:'mid',t:'Battues au sanglier possibles',s:`Le jeudi, la chasse est suspendue, sauf le grand gibier et les battues au sanglier sur ${PAYS}.`};
+  else if(s>=S0.bec[0]&&s<=S0.bec[1])r={l:'mid',t:'Bécasse au chien possible',s:`Pas de battue le ${JN[wd]}, mais la bécasse se chasse au chien en forêt du 20 oct. au 30 nov., en plus de l'affût et de l'approche.`};
+  else r={l:'low',t:'Chasse suspendue',s:`Pas de battue le ${JN[wd]}. Affût ou approche possibles, surtout à l'aube et au crépuscule.`};
+ }else if(s>=S0.bat&&s<S0.open){
+  if(!susp||(thu&&cz))r={l:'mid',t:'Battues au sanglier possibles',s:`Les battues au sanglier commencent le ${fmtLong(S0.bat)}, une semaine avant l'ouverture générale.`};
+  else r={l:'low',t:'Chasse suspendue',s:`Pas de battue le ${JN[wd]}. Affût ou approche possibles, surtout à l'aube et au crépuscule.`};
+ }else if(s>S0.close&&s<=S0.batEnd){
+  if(!cz)r={l:'off',t:'Chasse fermée chez toi',s:`Jusqu'au 31 mars, des battues au sanglier restent possibles sur ${PAYS}.`};
+  else if(!susp||thu)r={l:'mid',t:'Battues au sanglier possibles',s:`Jusqu'au 31 mars, battues au sanglier encore possibles sur ${PAYS}.`};
+  else r={l:'low',t:'Pas de battue',s:`La chasse générale est fermée et les battues sont suspendues le ${JN[wd]}.`};
+ }else if(s>=S0.aff&&s<S0.bat)r={l:'low',t:'Affût au sanglier',s:"Tirs à l'affût ou à l'approche, sans chien, tous les jours, sur autorisation : surtout à l'aube et au crépuscule."};
+ else r={l:'off',t:'Chasse fermée',s:"Seuls des tirs isolés à l'affût ou à l'approche sont possibles, sur autorisation, surtout à l'aube et au crépuscule."};
+ r.est=S0.est;r.S=S0;r.hol=hol;return r}
+
+/* ---------- lever et coucher du soleil à Mende (équation du lever du soleil) ---------- */
+function sun(s){const rad=Math.PI/180,[lat,lon]=MENDE,jd=D(s).getTime()/day+2440588,n=Math.round(jd-2451545+.0008),js=n-lon/360,
+ M=(357.5291+.98560028*js)%360,C=1.9148*Math.sin(M*rad)+.02*Math.sin(2*M*rad)+.0003*Math.sin(3*M*rad),L=(M+C+180+102.9372)%360,
+ jt=2451545+js+.0053*Math.sin(M*rad)-.0069*Math.sin(2*L*rad),sd=Math.sin(L*rad)*Math.sin(23.4397*rad),cd=Math.cos(Math.asin(sd)),
+ cw=(Math.sin(-.833*rad)-Math.sin(lat*rad)*sd)/(Math.cos(lat*rad)*cd);if(cw<-1||cw>1)return null;
+ const w=Math.acos(cw)/rad/360,ms=j=>(j-2440587.5)*day;return{rise:ms(jt-w),set:ms(jt+w)}}
+let fmtP=null;try{fmtP=new Intl.DateTimeFormat('fr-FR',{hour:'numeric',minute:'2-digit',timeZone:'Europe/Paris'})}catch(e){fmtP=null}
+const hm=ms=>{try{if(fmtP){const p=fmtP.formatToParts(new Date(ms));return `${+p.find(x=>x.type==='hour').value} h ${p.find(x=>x.type==='minute').value}`}}catch(e){}const d=new Date(ms);return `${d.getHours()} h ${pad(d.getMinutes())}`};
+const hours=s=>{const t=sun(s);return t?{a:t.rise-3600e3,b:t.set+3600e3}:null};
+
+/* ---------- bandeau de l'accueil (au-dessus de la carte, comme les autres bandeaux fins) ---------- */
+const XS='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+{const mc=$('#mapcard');if(mc&&mc.parentNode)mc.parentNode.insertBefore(hc,mc)}
+const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const hmc=ms=>hm(ms).replace(' h ','h');
+function banner(){const now=Date.now(),today=ymd(now);let d=today,ev=false;
+ const h0=hours(today);if(h0&&now>h0.b){d=add(today,1);ev=true}
+ const r=info(d),h=hours(d),hh=h?`${hmc(h.a)} – ${hmc(h.b)} · `:'';let t,sub;
+ if(r.l==='high'){t=ev?'Demain : chasse':'Jour de chasse';sub=hh+'gilet orange'}
+ else if(r.l==='mid'){const bec=/^Bécasse/.test(r.t);t=ev?(bec?'Demain : bécasse':'Demain : battues'):(bec?'Bécasse au chien':'Battues au sanglier');sub=bec?'Pas de battue · gilet orange':hh+'gilet orange'}
+ else if(r.l==='low'){t=ev?'Demain : pas de battue':r.t;sub='Affût possible tôt et tard'}
+ else{t=r.t;sub='Affût possible tôt et tard'}
+ return{r,t,sub,d}}
+let shownH=null;
+function render(){const today=ymd(Date.now());
+ const vis=cfg.hide!==today&&(cfg.show==='tjs'||(cfg.show==='saison'&&inSeasonWin(today)));
+ if(!vis){if(!hc.hidden){hc.hidden=true;hc.innerHTML='';if(typeof fitMap==='function')fitMap()}return}
+ const b=banner();
+ hc.className='hc l-'+b.r.l;
+ hc.innerHTML=`<button type="button" class="hc-main" id="hcBtn"><span class="hc-ic">${ICON}</span><span class="hc-tx"><b>${esc(b.t)}</b><small>${esc(b.sub)}</small></span><span class="hc-go">${CHEV}<span class="vh">Voir les jours de chasse et les précautions</span></span></button><button type="button" class="x" id="hcX" aria-label="Masquer pour aujourd'hui">${XS}</button>`;
+ const was=hc.hidden;hc.hidden=false;if(was||shownH!==hc.offsetHeight){shownH=hc.offsetHeight;if(typeof fitMap==='function')fitMap()}}
+hc.addEventListener('click',e=>{if(e.target.closest('#hcX')){cfg.hide=ymd(Date.now());save();render();toast('Bandeau chasse masqué pour aujourd\'hui. Il reste dans Réglages.');return}
+ if(e.target.closest('#hcBtn'))openSheet()});
+
+/* ---------- feuille « Chasse et sécurité » ---------- */
+function todayBox(){const s=ymd(Date.now()),r=info(s),h=hours(s);
+ return `<div class="hc-day"><p class="hc-dt">Aujourd'hui · ${esc(fmtDay(s))}</p><p class="hc-st l-${r.l}">${esc(r.t)}</p><p class="hc-why">${esc(r.s)}</p>${h&&(r.l==='high'||r.l==='mid')?`<p class="hc-why">Tir permis de <b>${hm(h.a)}</b> à <b>${hm(h.b)}</b> (1 h avant le lever du soleil, 1 h après le coucher).</p>`:''}${r.est?`<p class="hc-est">Dates estimées : l'arrêté de la saison ${r.S.y}-${r.S.y+1} n'est pas encore dans l'appli. Vérifie auprès de la fédération.</p>`:''}</div>`}
+function weekList(){const today=ymd(Date.now());let h='';
+ for(let i=1;i<=7;i++){const s=add(today,i),r=info(s),hh=hours(s),d=D(s);
+  h+=`<details class="hc-r l-${r.l}"><summary><span class="hc-rd">${i===1?'Demain':JC[d.getUTCDay()]+' '+d.getUTCDate()}</span><span class="hc-rt">${esc(r.t)}</span></summary><p>${esc(r.s)}${hh&&(r.l==='high'||r.l==='mid')?` Tir permis de ${hm(hh.a)} à ${hm(hh.b)}.`:''}${r.est?' Dates estimées, à vérifier.':''}</p></details>`}
+ return h}
+function zoneChips(){const Z=[['caus','Causses ou Cévennes'],['autre','Aubrac, Margeride ou ailleurs'],['unk','Je ne sais pas']];
+ return Z.map(([k,n])=>`<button type="button" class="chip" data-hc-zone="${k}" aria-pressed="${cfg.zone===k}">${n}</button>`).join('')}
+function seasonRows(){const today=ymd(Date.now()),S0=season(campaign(today));
+ return `<dl class="kv hc-kv"><dt>Ouverture</dt><dd>${fmtLong(S0.open)}</dd><dt>Fermeture</dt><dd>${fmtLong(S0.close)} au soir</dd><dt>Sanglier</dt><dd>Battues dès le ${fmtLong(S0.bat)}, jusqu'au ${fmtLong(S0.batEnd)} sur les Causses, l'Aigoual, le mont Lozère et les Cévennes</dd><dt>Jours sans chasse</dt><dd>Mardi, jeudi et vendredi, sauf jours fériés (exceptions ci-dessous)</dd><dt>Horaires</dt><dd>D'1 h avant le lever du soleil à 1 h après son coucher (heure de Mende)</dd></dl>${S0.est?`<p class="hc-est">Saison ${S0.y}-${S0.y+1} : dates estimées, à vérifier.</p>`:''}`}
+const sheetHtml=()=>{const today=ymd(Date.now()),S0=season(campaign(today));
+ return `<div id="hcSheet"><div class="sh-top"><h2 id="dTitle">Chasse et sécurité</h2><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">${XI}</button></div>
+${todayBox()}
+<h3 class="hc-h">Les 7 prochains jours</h3><div class="hc-wk">${weekList()}</div>
+<h3 class="hc-h">Ton coin est sur…</h3><div class="chips hc-zone">${zoneChips()}</div>
+<p class="small hc-zn">Le jeudi et en mars, des battues au sanglier restent possibles sur les Causses (Sauveterre, Méjean), l'Aigoual, le mont Lozère et les Cévennes. Si tu ne sais pas, l'appli reste prudente.</p>
+<h3 class="hc-h">Saison ${S0.y}-${S0.y+1} en Lozère</h3>${seasonRows()}
+<h3 class="hc-h">Avant de partir</h3><ul class="hc-ul">
+<li>Regarde le jour : pas de chasse le mardi, le jeudi et le vendredi, sauf jours fériés et quelques exceptions (affût, bécasse au chien, postes fixes, chiens de sang).</li>
+<li>Le week-end est le plus risqué : 71 % des accidents de chasse ont lieu le samedi ou le dimanche (Sénat, 2022).</li>
+<li>Dis à un proche où tu vas et pars avec le téléphone chargé.</li>
+<li>En forêt domaniale, l'ONF publie les jours de chasse de chaque lot.</li></ul>
+<h3 class="hc-h">Dans le bois</h3><ul class="hc-ul">
+<li>Porte du <b>orange fluo</b> bien visible : gilet et casquette ou bonnet. Évite le marron, le beige et le gris.</li>
+<li>Accroupi dans les fourrés, tu peux être pris pour un animal : relève-toi souvent, parle ou siffle de temps en temps.</li>
+<li>Garde ton chien en laisse, avec un collier ou un gilet orange.</li>
+<li>Sois plus prudent à l'aube et au crépuscule : c'est l'heure de l'affût.</li></ul>
+<h3 class="hc-h">Si une chasse est en cours</h3><ul class="hc-ul">
+<li>Panneau « Chasse en cours » ou « Battue en cours », voitures garées avec des caisses à chiens, chasseurs en orange : change de coin.</li>
+<li>Coups de feu, chiens qui aboient en meute, corne : éloigne-toi par où tu es venu, sans couper à travers bois.</li>
+<li>Un chasseur posté : fais-toi voir de loin, attends son signe avant d'approcher et demande-lui par où passer. Ne traverse jamais une ligne de chasseurs.</li>
+<li>Un sanglier ou un cerf arrive vers toi : écarte-toi de son chemin et laisse-le passer.</li></ul>
+<h3 class="hc-h">Contacts</h3><div class="hc-ct"><a class="btn" href="tel:112">Urgence : 112</a><a class="btn" href="tel:+33466657585">Fédération : 04\u00a066\u00a065\u00a075\u00a085</a></div>
+<p class="small">La fédération répond du lundi au vendredi. Pour les battues près de chez toi, demande à la mairie ou à l'ACCA de ta commune.</p>
+<h3 class="hc-h">Sources</h3><ul class="hc-ul hc-src">
+<li><a href="${ARR}" target="_blank" rel="noopener">Arrêté préfectoral du 1er juin 2026, chasse en Lozère 2026-2027</a></li>
+<li><a href="${FNC}" target="_blank" rel="noopener">Dates de chasse en Lozère (Fédération nationale des chasseurs)</a></li>
+<li><a href="${ONF}" target="_blank" rel="noopener">Calendriers de chasse en forêt domaniale (ONF)</a></li>
+<li><a href="${FFR}" target="_blank" rel="noopener">Randonner en période de chasse (FFRandonnée)</a></li></ul>
+<p class="small">Les règles changent à chaque saison et les battues se décident localement. Sur place, fie-toi d'abord aux panneaux et aux chasseurs.</p></div>`};
+function openSheet(){delete sheet.dataset.sp;sheetBody.innerHTML=sheetHtml();sheet.hidden=false;sheetBody.scrollTop=0;const c=sheetBody.querySelector('[data-act=close]');if(c)c.focus()}
+sheetBody.addEventListener('click',e=>{if(!sheetBody.querySelector('#hcSheet'))return;
+ const z=e.target.closest('[data-hc-zone]');if(!z)return;cfg.zone=z.dataset.hcZone;save();
+ const open=[...sheetBody.querySelectorAll('.hc-r')].map(x=>x.open),st=sheetBody.scrollTop;
+ sheetBody.innerHTML=sheetHtml();sheetBody.querySelectorAll('.hc-r').forEach((x,i)=>{if(open[i])x.open=true});sheetBody.scrollTop=st;
+ const nz=sheetBody.querySelector(`[data-hc-zone="${cfg.zone}"]`);if(nz)nz.focus();render()});
+
+/* ---------- réglages ---------- */
+const sc=$('#hcShow');
+const showUpd=()=>{if(sc)sc.querySelectorAll('[data-hc-show]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hcShow===cfg.show)))};
+if(sc)sc.addEventListener('click',e=>{const b=e.target.closest('[data-hc-show]');if(!b)return;cfg.show=b.dataset.hcShow;delete cfg.hide;save();showUpd();render()});
+const ob=$('#hcOpen');if(ob)ob.addEventListener('click',openSheet);
+showUpd();
+
+/* ---------- rafraîchissement ---------- */
+HOOKS.ready.push(render);
+HOOKS.route.push(v=>{if(v==='carte')render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(()=>{if(!document.hidden)render()},10*60e3);
+render();
+window.__hc={info,season,sun,hours,hm,isHol,easter,banner,render,cfg:()=>cfg};
+}
 
 }
 
